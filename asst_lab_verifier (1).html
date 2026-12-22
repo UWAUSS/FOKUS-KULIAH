@@ -1,0 +1,2729 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASST Lab Verifier — Portal Verifikasi Praktikum Teknik Sipil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    canvas { display: block; width: 100%; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-break-inside { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body id="appBody" class="bg-slate-50 text-slate-800 min-h-screen flex flex-col relative">
+
+  <!-- Fullscreen Photo Background Layer (Active only on Portal) -->
+  <div id="portal-bg-layer" class="fixed inset-0 z-0 pointer-events-none no-print">
+    <img id="portal-bg-img" alt="Gedung DTSL FT UGM" class="w-full h-full object-cover object-center" />
+    <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(15,23,42,0.48) 0%, rgba(15,23,42,0.42) 45%, rgba(15,23,42,0.68) 100%);"></div>
+  </div>
+
+  <!-- Global Tooltip for Canvas Hover -->
+  <div id="globalTooltip" class="fixed z-50 pointer-events-none hidden bg-slate-900/95 text-white text-xs rounded-xl px-3 py-2 shadow-xl border border-slate-700 backdrop-blur-sm num">
+    <div id="ttTitle" class="font-bold text-slate-200 border-b border-slate-700 pb-1 mb-1"></div>
+    <div id="ttBody" class="space-y-0.5"></div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" onclick="navigate('portal')" class="flex items-center gap-2.5 shrink-0 cursor-pointer group text-left">
+          <div class="w-8 h-8 rounded-lg bg-amber-500 group-hover:bg-amber-400 text-slate-950 transition flex items-center justify-center font-extrabold text-xs shadow">
+            TS
+          </div>
+          <div class="leading-tight">
+            <div class="font-extrabold tracking-tight text-xs sm:text-sm whitespace-nowrap">DTSL FT UGM</div>
+            <div class="text-[10px] text-slate-300 hidden sm:block whitespace-nowrap">Portal Belajar Musuko Satyo Wardhana</div>
+          </div>
+        </button>
+        <span class="text-slate-600 hidden md:inline">|</span>
+        <nav id="breadcrumb" class="hidden md:flex items-center gap-1.5 text-xs text-slate-300 truncate"></nav>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="headerBabPills" class="hidden md:inline-flex items-center rounded-lg bg-slate-800 p-0.5 text-xs font-semibold">
+          <button type="button" data-bab="bab1" onclick="navigate('bab1')" class="hdr-bab-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white cursor-pointer">Bab 1</button>
+          <button type="button" data-bab="bab2" onclick="navigate('bab2')" class="hdr-bab-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white cursor-pointer">Bab 2</button>
+          <button type="button" data-bab="bab3" onclick="navigate('bab3')" class="hdr-bab-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white cursor-pointer">Bab 3</button>
+          <button type="button" data-bab="bab4" onclick="navigate('bab4')" class="hdr-bab-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white cursor-pointer">Bab 4</button>
+        </div>
+        <button id="btnDownloadReport" type="button" onclick="downloadReportHTML()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition cursor-pointer shadow-sm" title="Unduh ringkasan lengkap beserta grafik dalam format HTML siap cetak/PDF">
+          <span>⬇</span><span class="hidden sm:inline">Unduh Laporan (.html)</span>
+        </button>
+        <button id="btnPrintGlobal" type="button" onclick="window.print()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition cursor-pointer shadow-sm" title="Cetak langsung (berfungsi penuh saat dibuka di tab browser utama)">
+          <span>🖨</span><span class="hidden sm:inline">Cetak</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ================================================================ -->
+    <!-- VIEW 1: PORTAL PRAKTIKUM                                         -->
+    <!-- ================================================================ -->
+    <section id="view-portal" class="space-y-8 py-2 sm:py-6">
+      <!-- Hero Institusi & Pengantar -->
+      <div class="bg-slate-950/45 backdrop-blur-md text-white rounded-3xl p-6 sm:p-10 shadow-2xl border border-white/20">
+        <div class="max-w-3xl space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-amber-400/20 text-amber-200 border border-amber-300/30">
+            Universitas Gadjah Mada • Fakultas Teknik
+          </div>
+          <div class="space-y-1">
+            <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white leading-snug drop-shadow">
+              DEPARTEMEN TEKNIK SIPIL DAN LINGKUNGAN
+            </h1>
+            <h2 class="text-base sm:text-xl font-bold tracking-wide text-amber-300 drop-shadow">
+              PROGRAM STUDI TEKNIK SIPIL FT UGM
+            </h2>
+          </div>
+          <p class="text-sm sm:text-base text-slate-100 leading-relaxed">
+            Website ini milik <strong class="text-white font-bold">Musuko Satyo Wardhana</strong> yang dibuat untuk membantu dalam proses belajar di Teknik Sipil, dan saat ini difokuskan untuk membantu memahami serta mengerjakan dan memverifikasi laporan praktikum secara akurat.
+          </p>
+        </div>
+      </div>
+
+      <!-- 7 Kartu Mata Kuliah -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-widest text-white drop-shadow">Pilihan Mata Kuliah</h2>
+          <div class="flex items-center gap-2 no-print">
+            <input id="portalBgUpload" type="file" accept="image/*" class="hidden" onchange="handlePortalBgUpload(event)" />
+            <button type="button" onclick="document.getElementById('portalBgUpload').click()" class="px-2.5 py-1 rounded-lg bg-slate-900/70 hover:bg-slate-900/90 text-white text-[11px] font-semibold border border-white/20 backdrop-blur-md transition cursor-pointer">
+              📷 Ganti / Upload Foto HD
+            </button>
+            <button id="btnResetPortalBg" type="button" onclick="resetPortalBg()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/85 hover:bg-amber-500 text-slate-950 text-[11px] font-bold transition cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+
+          <!-- 1. ASST (Aktif) -->
+          <div onclick="navigate('asst-hub')" class="group bg-white/90 hover:bg-white backdrop-blur-md rounded-2xl border-2 border-blue-500 p-5 shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition cursor-pointer flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center text-xs shadow-sm">ASST</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Aktif • Bab 1–4</span>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 group-hover:text-blue-700 transition">ASST</h3>
+                <p class="text-xs font-medium text-slate-500">Analisis Struktur Statis Tertentu</p>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Kantilever, Simple Beam, Balok Gerber, dan Garis Pengaruh lengkap dengan SFD, BMD, defleksi, dan analisis error.
+                </p>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs font-bold text-blue-700">
+              <span>Buka Modul ASST</span>
+              <span class="group-hover:translate-x-1 transition-transform">→</span>
+            </div>
+          </div>
+
+          <!-- 2. Fisika Mekanika -->
+          <div class="bg-white/90 backdrop-blur-md rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col justify-between text-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-11 h-11 rounded-xl bg-slate-800 text-amber-300 font-bold flex items-center justify-center text-sm">FM</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-200/90 text-slate-600">Segera Hadir</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Fisika Mekanika</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Kinematika, dinamika partikel, kesetimbangan gaya, dan dasar mekanika teknik.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Mekanika Tanah -->
+          <div class="bg-white/90 backdrop-blur-md rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col justify-between text-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-11 h-11 rounded-xl bg-slate-800 text-amber-300 font-bold flex items-center justify-center text-sm">MT</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-200/90 text-slate-600">Segera Hadir</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Mekanika Tanah</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Klasifikasi tanah, batas Atterberg, pemadatan, permeabilitas, dan kuat geser tanah.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Algoritma Pemrograman -->
+          <div class="bg-white/90 backdrop-blur-md rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col justify-between text-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-11 h-11 rounded-xl bg-slate-800 text-amber-300 font-bold flex items-center justify-center text-sm">AP</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-200/90 text-slate-600">Segera Hadir</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Algoritma Pemrograman</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Logika pemrograman, struktur data, dan komputasi numerik untuk teknik sipil.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Material Teknik Sipil -->
+          <div class="bg-white/90 backdrop-blur-md rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col justify-between text-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-11 h-11 rounded-xl bg-slate-800 text-amber-300 font-bold flex items-center justify-center text-sm">MTS</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-200/90 text-slate-600">Segera Hadir</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Material Teknik Sipil</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Pengujian agregat, semen, mix design beton, baja tulangan, dan aspal.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Mekanika Fluida -->
+          <div class="bg-white/90 backdrop-blur-md rounded-2xl border border-white/60 p-5 shadow-lg flex flex-col justify-between text-slate-800">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-11 h-11 rounded-xl bg-slate-800 text-amber-300 font-bold flex items-center justify-center text-sm">MF</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-200/90 text-slate-600">Segera Hadir</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Mekanika Fluida</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Hidrostatika, aliran pipa Bernoulli, kehilangan energi, dan saluran terbuka.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Coming Soon -->
+          <div class="bg-white/80 backdrop-blur-md rounded-2xl border border-dashed border-slate-400/80 p-5 shadow-lg flex flex-col justify-between text-slate-700">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="w-11 h-11 rounded-xl bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-base">⋯</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-200/90 text-slate-600">Segera Hadir</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Coming Soon</h3>
+                <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Slot untuk mata kuliah praktikum dan modul belajar Teknik Sipil lainnya di masa mendatang.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: HUB MATA KULIAH ASST                                     -->
+    <!-- ================================================================ -->
+    <section id="view-asst-hub" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <button type="button" onclick="navigate('portal')" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer mb-1 inline-block">← Kembali ke Portal Praktikum</button>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Analisis Struktur Statis Tertentu (ASST)</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Pilih modul praktikum di bawah ini untuk memulai perhitungan &amp; verifikasi laporan.</p>
+          </div>
+          <span class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">4 dari 4 Bab Aktif • Lengkap</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div onclick="navigate('bab1')" class="group bg-white rounded-2xl border border-slate-200 hover:border-blue-600 p-6 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Bab 1</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition">Struktur Kantilever</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Analisis balok kantilever dengan beban terpusat, beban merata bertingkat + overhang kiri, superposisi SFD &amp; BMD (negatif di atas), serta verifikasi error Momen &amp; Gaya Geser.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+            <span>Buka Kalkulator Bab 1</span><span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </div>
+
+        <div onclick="navigate('bab2')" class="group bg-white rounded-2xl border border-slate-200 hover:border-blue-600 p-6 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Bab 2</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition">Balok Sederhana (Simple Beam)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Beban merata, Percobaan A (1 beban) &amp; Superposisi A, Percobaan B (2 beban) &amp; Superposisi B, serta Percobaan C Defleksi penampang berongga + grafik Δ vs W.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+            <span>Buka Kalkulator Bab 2</span><span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </div>
+
+        <div onclick="navigate('bab3')" class="group bg-white rounded-2xl border border-slate-200 hover:border-blue-600 p-6 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Bab 3</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition">Balok Gerber</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Balok induk A–B–C &amp; balok anak C–D dengan sendi Gerber C. Percobaan A &amp; B, preset No. 1–5 laporan sementara, SFD &amp; BMD interaktif, dan verifikasi error 4 tumpuan.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+            <span>Buka Kalkulator Bab 3</span><span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </div>
+
+        <div onclick="navigate('bab4')" class="group bg-white rounded-2xl border border-slate-200 hover:border-blue-600 p-6 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Bab 4</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 group-hover:text-blue-700 transition">Garis Pengaruh pada Balok Gerber</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Diagram GP Reaksi (P<sub>A</sub>, P<sub>B</sub>, P<sub>C</sub>, P<sub>D</sub>) dengan overlay data eksperimen &amp; slider posisi beban W, serta GP Gaya Geser &amp; Momen Lentur titik tinjau dinamis.
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+            <span>Buka Kalkulator Bab 4</span><span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: BAB 1 — STRUKTUR KANTILEVER                              -->
+    <!-- ================================================================ -->
+    <section id="view-bab1" class="hidden space-y-5">
+      <div class="hidden print:block border-b-2 border-slate-900 pb-2 mb-3">
+        <h1 class="text-lg font-bold">ASST Lab Verifier — Bab 1: Struktur Kantilever</h1>
+        <p id="b1PrintMeta" class="text-xs text-slate-600 num mt-0.5"></p>
+      </div>
+
+      <!-- Inputs -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 no-print">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Parameter Alat Kantilever</h2>
+            <button type="button" onclick="b1Reset()" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Reset Default</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+            <div><label class="block text-slate-600 mb-1">a<sub>kiri</sub> (cm)</label><input id="b1_akiri" type="number" step="0.1" value="3" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">a₁ / E (cm)</label><input id="b1_a1" type="number" step="0.1" value="3" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">Bentang L (cm)</label><input id="b1_L" type="number" step="0.1" value="17.5" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">Lengan z (cm)</label><input id="b1_z" type="number" step="0.1" value="10" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">Q₁ (N/cm)</label><input id="b1_Q1" type="number" step="0.01" value="0.6" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">Q₂ (N/cm)</label><input id="b1_Q2" type="number" step="0.01" value="0.08" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Data Percobaan (Default: No. 4 Laporan Sementara)</h2>
+            <span class="text-[11px] text-slate-500">M<sub>eksp</sub> otomatis = P<sub>eksp</sub> × z</span>
+          </div>
+          <div id="b1ErrorBox" class="hidden rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs text-red-700 font-medium"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div><label class="block text-slate-600 mb-1">W₁ (N)</label><input id="b1_W1" type="number" step="0.1" value="1" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x₁ (cm)</label><input id="b1_x1" type="number" step="0.1" value="12.5" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">W₂ (N)</label><input id="b1_W2" type="number" step="0.1" value="3" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x₂ (cm)</label><input id="b1_x2" type="number" step="0.1" value="15" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>eksp</sub> (N)</label><input id="b1_Peksp" type="number" step="0.1" value="7.5" class="w-full px-2.5 py-1.5 num border border-blue-300 bg-blue-50/40 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">M<sub>eksp</sub> (N·cm)</label><input id="b1_Meksp" type="number" step="0.1" value="75" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">SF<sub>eksp</sub> (N)</label><input id="b1_SFeksp" type="number" step="0.1" value="7" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div id="b1KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+
+      <!-- Diagrams -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Diagram Skema, SFD &amp; BMD Kantilever</h3>
+            <p class="text-[11px] text-slate-500">SFD (+) di atas • BMD (–) di atas, (+) di bawah • Arahkan kursor untuk nilai eksak</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-200/80 p-1 text-xs font-semibold no-print" id="b1ModeBtns">
+            <button type="button" data-mode="superposisi" class="b1-mbtn px-3 py-1 rounded-lg bg-blue-700 text-white cursor-pointer">Superposisi</button>
+            <button type="button" data-mode="terpusat" class="b1-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer">Beban Terpusat</button>
+            <button type="button" data-mode="merata" class="b1-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer">Beban Merata</button>
+          </div>
+        </div>
+        <div class="p-4 overflow-x-auto">
+          <div class="min-w-[640px] space-y-2.5">
+            <canvas id="b1_schema" height="145"></canvas>
+            <canvas id="b1_sfd" height="150" class="cursor-crosshair"></canvas>
+            <canvas id="b1_bmd" height="155" class="cursor-crosshair"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Tables -->
+      <div id="b1Tables" class="space-y-4"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: BAB 2 — SIMPLE BEAM                                      -->
+    <!-- ================================================================ -->
+    <section id="view-bab2" class="hidden space-y-5">
+      <div class="hidden print:block border-b-2 border-slate-900 pb-2 mb-3">
+        <h1 class="text-lg font-bold">ASST Lab Verifier — Bab 2: Balok Sederhana (Simple Beam)</h1>
+        <p id="b2PrintMeta" class="text-xs text-slate-600 num mt-0.5"></p>
+      </div>
+
+      <!-- Global Params Bab 2 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-900">Parameter Global Simple Beam &amp; Titik Tinjau Tambahan</h2>
+          <button type="button" onclick="b2ResetGlobal()" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Reset Global</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
+          <div><label class="block text-slate-600 mb-1">Bentang L (cm)</label><input id="b2_L" type="number" step="1" value="360" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">Beban q (kg/cm)</label><input id="b2_q" type="number" step="0.005" value="0.03" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">Titik C (cm)</label><input id="b2_tC" type="number" step="1" value="90" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">Titik D (cm)</label><input id="b2_tD" type="number" step="1" value="150" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">Titik E (cm)</label><input id="b2_tE" type="number" step="1" value="200" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">Titik F (cm)</label><input id="b2_tF" type="number" step="1" value="230" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+        </div>
+      </div>
+
+      <!-- Sub-Tabs Bab 2 -->
+      <div class="flex flex-wrap gap-2 no-print">
+        <button type="button" data-sub="merata" class="b2-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-700 text-white shadow-sm cursor-pointer">1. Beban Merata</button>
+        <button type="button" data-sub="percA" class="b2-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer">2. Percobaan A &amp; Superposisi</button>
+        <button type="button" data-sub="percB" class="b2-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer">3. Percobaan B &amp; Superposisi</button>
+        <button type="button" data-sub="percC" class="b2-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer">4. Percobaan C (Defleksi)</button>
+      </div>
+
+      <!-- Pane 2.1: Beban Merata -->
+      <div id="b2-pane-merata" class="space-y-4">
+        <div id="b2MerataKPI" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 print-break-inside"></div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-x-auto print-break-inside">
+          <div class="min-w-[640px] space-y-2.5">
+            <canvas id="b2_m_schema" height="135"></canvas>
+            <canvas id="b2_m_sfd" height="145" class="cursor-crosshair"></canvas>
+            <canvas id="b2_m_bmd" height="150" class="cursor-crosshair"></canvas>
+          </div>
+        </div>
+        <div id="b2MerataTables" class="space-y-4"></div>
+      </div>
+
+      <!-- Pane 2.2: Percobaan A -->
+      <div id="b2-pane-percA" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 no-print">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Input Percobaan A (1 Beban Terpusat — Default Data No. 4)</h3>
+            <button type="button" onclick="b2ResetA()" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Reset Default</button>
+          </div>
+          <div id="b2AErr" class="hidden rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-700"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div><label class="block text-slate-600 mb-1">W (kg)</label><input id="b2a_W" type="number" step="0.5" value="15" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x (cm)</label><input id="b2a_x" type="number" step="1" value="200" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>A,eksp</sub> (kg)</label><input id="b2a_PAe" type="number" step="0.1" value="6.5" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>B,eksp</sub> (kg)</label><input id="b2a_PBe" type="number" step="0.1" value="8.2" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          </div>
+        </div>
+        <div id="b2AKPI" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Diagram Skema, SFD &amp; BMD — Percobaan A</h3>
+            <div class="inline-flex rounded-xl bg-slate-200/80 p-1 text-xs font-semibold no-print">
+              <button type="button" data-mode="superposisi" class="b2a-mbtn px-3 py-1 rounded-lg bg-blue-700 text-white cursor-pointer">Superposisi A</button>
+              <button type="button" data-mode="terpusat" class="b2a-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer">Beban Terpusat A</button>
+            </div>
+          </div>
+          <div class="p-4 overflow-x-auto"><div class="min-w-[640px] space-y-2.5">
+            <canvas id="b2_a_schema" height="135"></canvas>
+            <canvas id="b2_a_sfd" height="145" class="cursor-crosshair"></canvas>
+            <canvas id="b2_a_bmd" height="150" class="cursor-crosshair"></canvas>
+          </div></div>
+        </div>
+        <div id="b2ATables" class="space-y-4"></div>
+      </div>
+
+      <!-- Pane 2.3: Percobaan B -->
+      <div id="b2-pane-percB" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 no-print">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Input Percobaan B (2 Beban Terpusat — Default Data No. 4)</h3>
+            <button type="button" onclick="b2ResetB()" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Reset Default</button>
+          </div>
+          <div id="b2BErr" class="hidden rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-700"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
+            <div><label class="block text-slate-600 mb-1">W₁ (kg)</label><input id="b2b_W1" type="number" step="0.5" value="5" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x₁ (cm)</label><input id="b2b_x1" type="number" step="1" value="150" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">W₂ (kg)</label><input id="b2b_W2" type="number" step="0.5" value="10" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x₂ (cm)</label><input id="b2b_x2" type="number" step="1" value="230" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>A,eksp</sub> (kg)</label><input id="b2b_PAe" type="number" step="0.1" value="6.3" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>B,eksp</sub> (kg)</label><input id="b2b_PBe" type="number" step="0.1" value="8.3" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          </div>
+        </div>
+        <div id="b2BKPI" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Diagram Skema, SFD &amp; BMD — Percobaan B</h3>
+            <div class="inline-flex rounded-xl bg-slate-200/80 p-1 text-xs font-semibold no-print">
+              <button type="button" data-mode="superposisi" class="b2b-mbtn px-3 py-1 rounded-lg bg-blue-700 text-white cursor-pointer">Superposisi B</button>
+              <button type="button" data-mode="terpusat" class="b2b-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer">Beban Terpusat B</button>
+            </div>
+          </div>
+          <div class="p-4 overflow-x-auto"><div class="min-w-[640px] space-y-2.5">
+            <canvas id="b2_b_schema" height="135"></canvas>
+            <canvas id="b2_b_sfd" height="145" class="cursor-crosshair"></canvas>
+            <canvas id="b2_b_bmd" height="150" class="cursor-crosshair"></canvas>
+          </div></div>
+        </div>
+        <div id="b2BTables" class="space-y-4"></div>
+      </div>
+
+      <!-- Pane 2.4: Percobaan C (Defleksi) -->
+      <div id="b2-pane-percC" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 no-print">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Penampang Berongga &amp; Posisi Beban</h3>
+              <button type="button" onclick="b2ResetCParams()" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Reset</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+              <div><label class="block text-slate-600 mb-1">E (kg/mm²)</label><input id="b2c_E" type="number" step="500" value="20000" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+              <div><label class="block text-slate-600 mb-1">b luar (mm)</label><input id="b2c_b" type="number" step="1" value="47" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+              <div><label class="block text-slate-600 mb-1">h luar (mm)</label><input id="b2c_h" type="number" step="1" value="47" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+              <div><label class="block text-slate-600 mb-1">Tebal t (mm)</label><input id="b2c_t" type="number" step="0.5" value="2" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+              <div><label class="block text-slate-600 mb-1">Jarak x (cm)</label><input id="b2c_x" type="number" step="1" value="90" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+              <div class="bg-slate-50 rounded-lg p-2 border border-slate-200 flex flex-col justify-center">
+                <span class="text-[10px] text-slate-500">Inersia I (mm⁴)</span>
+                <span id="b2c_Ival" class="text-xs font-extrabold num text-blue-800">121.740</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">Data Defleksi Mentah Laporan Sementara (Tanpa ÷ 2)</h3>
+              <div class="flex gap-2">
+                <button type="button" onclick="b2AddCRow()" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer">+ Baris</button>
+                <button type="button" onclick="b2ResetCRows()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer">Reset Default</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="py-1.5 px-2 text-center w-10">No</th>
+                    <th class="py-1.5 px-2 text-left">Beban W (kg)</th>
+                    <th class="py-1.5 px-2 text-left">Δ<sub>eksp</sub> Mentah (mm)</th>
+                    <th class="py-1.5 px-2 text-center w-12">Hapus</th>
+                  </tr>
+                </thead>
+                <tbody id="b2cInputRows" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 print-break-inside">
+          <div id="b2cTableWrap" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"></div>
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">Grafik Hubungan Defleksi (mm) vs Beban W (kg)</h3>
+            <canvas id="b2_c_chart" height="230" class="cursor-crosshair"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 5: BAB 3 — BALOK GERBER                                     -->
+    <!-- ================================================================ -->
+    <section id="view-bab3" class="hidden space-y-5">
+      <div class="hidden print:block border-b-2 border-slate-900 pb-2 mb-3">
+        <h1 class="text-lg font-bold">ASST Lab Verifier — Bab 3: Balok Gerber</h1>
+        <p id="b3PrintMeta" class="text-xs text-slate-600 num mt-0.5"></p>
+      </div>
+
+      <!-- Hidden Geometry Toggle -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Konfigurasi Alat Balok Gerber (Tanpa Beban Merata)</h2>
+            <p id="b3GeomSummary" class="text-xs text-slate-600 num mt-0.5">A–B: 300 cm | B–C: 80 cm | C–D: 170 cm | Total: 550 cm</p>
+          </div>
+          <button type="button" onclick="document.getElementById('b3GeomPanel').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            ⚙ Pengaturan Geometri Alat (Opsional)
+          </button>
+        </div>
+        <div id="b3GeomPanel" class="hidden mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end text-xs">
+          <div><label class="block text-slate-600 mb-1">L₁ (A–B, cm)</label><input id="b3_L1" type="number" step="1" value="300" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">L₂ (B–C, cm)</label><input id="b3_L2" type="number" step="1" value="80" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">L₃ (C–D, cm)</label><input id="b3_L3" type="number" step="1" value="170" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><button type="button" onclick="b3ResetGeom()" class="w-full py-1.5 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 font-semibold text-slate-800 cursor-pointer">Reset Geometri</button></div>
+        </div>
+      </div>
+
+      <!-- Sub-Tabs Bab 3 -->
+      <div class="flex flex-wrap gap-2 no-print">
+        <button type="button" data-sub="percA" class="b3-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-700 text-white shadow-sm cursor-pointer">Percobaan A (1 Beban)</button>
+        <button type="button" data-sub="percB" class="b3-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer">Percobaan B (2 Beban)</button>
+      </div>
+
+      <!-- Pane 3A -->
+      <div id="b3-pane-percA" class="space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Input Percobaan A — Preset Cepat Laporan Sementara</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="b3LoadPresetA(0)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 1</button>
+              <button type="button" onclick="b3LoadPresetA(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 2</button>
+              <button type="button" onclick="b3LoadPresetA(2)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 3</button>
+              <button type="button" onclick="b3LoadPresetA(3)" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs font-bold cursor-pointer">No. 4 (Default)</button>
+              <button type="button" onclick="b3LoadPresetA(4)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 5</button>
+            </div>
+          </div>
+          <div id="b3AErr" class="hidden rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-700"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
+            <div><label class="block text-slate-600 mb-1">W (kg)</label><input id="b3a_W" type="number" step="0.5" value="10" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x (cm)</label><input id="b3a_x" type="number" step="1" value="460" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>A,eksp</sub></label><input id="b3a_PAe" type="number" step="0.1" value="-1.3" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>B,eksp</sub></label><input id="b3a_PBe" type="number" step="0.1" value="6.5" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>C,eksp</sub></label><input id="b3a_PCe" type="number" step="0.1" value="4" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>D,eksp</sub></label><input id="b3a_PDe" type="number" step="0.1" value="4" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          </div>
+        </div>
+        <div id="b3AKPI" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-x-auto print-break-inside">
+          <div class="min-w-[660px] space-y-2.5">
+            <canvas id="b3_a_schema" height="145"></canvas>
+            <canvas id="b3_a_sfd" height="145" class="cursor-crosshair"></canvas>
+            <canvas id="b3_a_bmd" height="150" class="cursor-crosshair"></canvas>
+          </div>
+        </div>
+        <div id="b3ATables" class="space-y-4"></div>
+      </div>
+
+      <!-- Pane 3B -->
+      <div id="b3-pane-percB" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Input Percobaan B — Preset Cepat Laporan Sementara</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="b3LoadPresetB(0)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 1</button>
+              <button type="button" onclick="b3LoadPresetB(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 2</button>
+              <button type="button" onclick="b3LoadPresetB(2)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 3</button>
+              <button type="button" onclick="b3LoadPresetB(3)" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 hover:bg-blue-200 text-xs font-bold cursor-pointer">No. 4 (Default)</button>
+              <button type="button" onclick="b3LoadPresetB(4)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-xs font-semibold cursor-pointer">No. 5</button>
+            </div>
+          </div>
+          <div id="b3BErr" class="hidden rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-700"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
+            <div><label class="block text-slate-600 mb-1">W₁ (kg)</label><input id="b3b_W1" type="number" step="0.5" value="5" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x₁ (cm)</label><input id="b3b_x1" type="number" step="1" value="340" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">W₂ (kg)</label><input id="b3b_W2" type="number" step="0.5" value="10" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">x₂ (cm)</label><input id="b3b_x2" type="number" step="1" value="420" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>A,eksp</sub></label><input id="b3b_PAe" type="number" step="0.1" value="-2.5" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>B,eksp</sub></label><input id="b3b_PBe" type="number" step="0.1" value="15.2" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>C,eksp</sub></label><input id="b3b_PCe" type="number" step="0.1" value="7" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+            <div><label class="block text-slate-600 mb-1">P<sub>D,eksp</sub></label><input id="b3b_PDe" type="number" step="0.1" value="2.2" class="w-full px-2 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          </div>
+        </div>
+        <div id="b3BKPI" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-x-auto print-break-inside">
+          <div class="min-w-[660px] space-y-2.5">
+            <canvas id="b3_b_schema" height="145"></canvas>
+            <canvas id="b3_b_sfd" height="145" class="cursor-crosshair"></canvas>
+            <canvas id="b3_b_bmd" height="150" class="cursor-crosshair"></canvas>
+          </div>
+        </div>
+        <div id="b3BTables" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 6: BAB 4 — GARIS PENGARUH BALOK GERBER                      -->
+    <!-- ================================================================ -->
+    <section id="view-bab4" class="hidden space-y-5">
+      <div class="hidden print:block border-b-2 border-slate-900 pb-2 mb-3">
+        <h1 class="text-lg font-bold">ASST Lab Verifier — Bab 4: Garis Pengaruh pada Balok Gerber</h1>
+        <p id="b4PrintMeta" class="text-xs text-slate-600 num mt-0.5"></p>
+      </div>
+
+      <!-- Beban W & Hidden Geometry -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm no-print">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Garis Pengaruh (Influence Line) — Balok Gerber</h2>
+              <p id="b4GeomSummary" class="text-xs text-slate-600 num mt-0.5">A–B: 300 cm | B–C: 80 cm | C–D: 170 cm | Total: 550 cm</p>
+            </div>
+            <div class="flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-1.5">
+              <label for="b4_W" class="text-xs font-bold text-blue-900">Beban W (kg):</label>
+              <input id="b4_W" type="number" step="0.5" value="10" class="w-20 px-2 py-1 text-sm font-bold num border border-blue-300 rounded-lg bg-white text-blue-900" />
+            </div>
+          </div>
+          <button type="button" onclick="document.getElementById('b4GeomPanel').classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+            ⚙ Pengaturan Geometri Alat (Opsional)
+          </button>
+        </div>
+        <div id="b4GeomPanel" class="hidden mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 items-end text-xs">
+          <div><label class="block text-slate-600 mb-1">L₁ (A–B, cm)</label><input id="b4_L1" type="number" step="1" value="300" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">L₂ (B–C, cm)</label><input id="b4_L2" type="number" step="1" value="80" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><label class="block text-slate-600 mb-1">L₃ (C–D, cm)</label><input id="b4_L3" type="number" step="1" value="170" class="w-full px-2.5 py-1.5 num border border-slate-300 rounded-lg" /></div>
+          <div><button type="button" onclick="b4ResetGeom()" class="w-full py-1.5 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 font-semibold text-slate-800 cursor-pointer">Reset Geometri</button></div>
+        </div>
+      </div>
+
+      <!-- Sub-Tabs Bab 4 -->
+      <div class="flex flex-wrap gap-2 no-print">
+        <button type="button" data-sub="reaksi" class="b4-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-700 text-white shadow-sm cursor-pointer">1. GP Reaksi Tumpuan (P<sub>A</sub>, P<sub>B</sub>, P<sub>C</sub>, P<sub>D</sub>)</button>
+        <button type="button" data-sub="sfmbm" class="b4-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer">2. GP Gaya Geser (SF) &amp; Momen Lentur (BM)</button>
+      </div>
+
+      <!-- Pane 4.1: GP Reaksi -->
+      <div id="b4-pane-reaksi" class="space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Data Percobaan Tabel 4.1 (Posisi Beban x vs Reaksi Eksperimen)</h3>
+              <p class="text-[11px] text-slate-500">Default terisi 10 titik data laporan praktikum. Tambah, edit, atau urutkan sesuai interval pengujian.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="b4AddRow()" class="px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold cursor-pointer">+ Baris</button>
+              <button type="button" onclick="b4SortRows()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Urutkan x</button>
+              <button type="button" onclick="b4ResetData()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Reset Default</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th class="py-1.5 px-2 text-center w-10">No</th>
+                  <th class="py-1.5 px-2 text-left">x (cm)</th>
+                  <th class="py-1.5 px-2 text-left">P<sub>A,eksp</sub> (kg)</th>
+                  <th class="py-1.5 px-2 text-left">P<sub>B,eksp</sub> (kg)</th>
+                  <th class="py-1.5 px-2 text-left">P<sub>C,eksp</sub> (kg)</th>
+                  <th class="py-1.5 px-2 text-left">P<sub>D,eksp</sub> (kg)</th>
+                  <th class="py-1.5 px-2 text-center w-12">Hapus</th>
+                </tr>
+              </thead>
+              <tbody id="b4InputRows" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="b4ReaksiKPI" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Diagram Garis Pengaruh Reaksi Tumpuan (P<sub>A</sub>, P<sub>B</sub>, P<sub>C</sub>, P<sub>D</sub>)</h3>
+                <p class="text-[11px] text-slate-500">Kurva biru/hijau/kuning/ungu = Teori Eksak • Titik oranye = Data Eksperimen</p>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer no-print">
+                <input id="b4ShowEksp" type="checkbox" checked class="rounded border-slate-300 text-blue-700 focus:ring-blue-500" />
+                <span>Tampilkan Titik Eksperimen</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 bg-white border border-slate-200 rounded-xl px-3 py-2 no-print">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-800 shrink-0">
+                <span>Simulasi Beban W di x =</span>
+                <span id="b4SliderLabel" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 num">380 cm</span>
+              </div>
+              <input id="b4SimSlider" type="range" min="0" max="550" step="1" value="380" class="flex-1 min-w-[160px] accent-blue-700 cursor-pointer" />
+              <div id="b4SimLiveVals" class="flex flex-wrap items-center gap-3 text-xs font-bold num"></div>
+            </div>
+          </div>
+          <div class="p-4 overflow-x-auto">
+            <div class="min-w-[660px] space-y-2.5">
+              <canvas id="b4_schema_reaksi" height="140"></canvas>
+              <canvas id="b4_gp_PA" height="130" class="cursor-crosshair"></canvas>
+              <canvas id="b4_gp_PB" height="130" class="cursor-crosshair"></canvas>
+              <canvas id="b4_gp_PC" height="130" class="cursor-crosshair"></canvas>
+              <canvas id="b4_gp_PD" height="130" class="cursor-crosshair"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div id="b4ReaksiTables" class="space-y-4"></div>
+      </div>
+
+      <!-- Pane 4.2: GP Gaya Geser & Momen Lentur -->
+      <div id="b4-pane-sfmbm" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Kelola Titik Potongan Tinjau (s) untuk GP SF &amp; BM</h3>
+              <p class="text-[11px] text-slate-500">Default meninjau s = 220 cm (bentang A–B) dan s = 430 cm (bentang C–D). Bisa tambah/hapus posisi lain.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="b4NewSecInput" type="number" step="1" placeholder="Tambah s (cm)..." class="w-36 px-2.5 py-1.5 text-xs num border border-slate-300 rounded-lg" />
+              <button type="button" onclick="b4AddSection()" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold cursor-pointer">+ Tambah Titik</button>
+              <button type="button" onclick="b4ResetSections()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Reset Default</button>
+            </div>
+          </div>
+          <div id="b4SecErr" class="hidden rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-700"></div>
+          <div id="b4SecPills" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <div id="b4SecKPI" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 print-break-inside"></div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-x-auto print-break-inside">
+          <div class="min-w-[660px] space-y-2.5">
+            <canvas id="b4_sec_schema" height="135"></canvas>
+            <canvas id="b4_sec_sf" height="150" class="cursor-crosshair"></canvas>
+            <canvas id="b4_sec_bm" height="155" class="cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <div id="b4SecTableWrap" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="appFooter" class="relative z-10 bg-slate-900/75 backdrop-blur-sm border-t border-white/10 py-3.5 text-center text-xs text-slate-200 no-print mt-10">
+    Departemen Teknik Sipil dan Lingkungan FT UGM • Portal Belajar Musuko Satyo Wardhana
+  </footer>
+
+  <script>
+    // =========================================================================
+    // EMBEDDED VERBATIM PORTAL BACKGROUND (FOTO GEDUNG DTSL FT UGM — WEBP)
+    // =========================================================================
+    const PORTAL_BG_CHUNKS = [
+      "UklGRkoSAABXRUJQVlA4ID4SAABQYwCdASoYAawAP1GMuFawqSUks9mbahAqCUzzB0oHdVfgbSOsYZhtbwHs3QQnAcw8E5sFSLfjHgfq08N/xfdl26MHfd57hpO6iVfx",
+      "EPMbuKXy5j2e8h2CE6rfpyfUGYFhWvtF7skn72slsBjZbOtpPXgTvVIna1K7JoO0KmCppxIIbVZbDg7o+f832KruIVnRXGRwDgL+TBSwLvTOjCSynUp6ph3Vb0lPVriQ",
+      "p4IO0XPbG0eTz2sauDcv8G8pZrSwPN4uYmrhAgUGXRUkg/sGnviLezDqKxV+F/C80kBNw6BMMjPDe7evCd2K6e/ukInX5/oCBVucMEQ6rwcG8/G1FWgwFlp9MPdVWzzN",
+      "TADUxkQ8proc2Q1BNYcdvmYZBY0a/RiR5ztTyMLvHyagwK5ImdVj7xAywUjn4Vt2I7dJxXRA+EhM4t//bNdufTjqfvViscDy64RlXEAgqF5jXejtRyaussdf50noVwMM",
+      "Ooe/pVXjmMNnqvQtjvJXICIXwtZNBw0IsD8D4WQhE+8/92ytOFU//o9Stg3VNyesBr3cfMs9yMvH+6iplj7XhWIbQ31xrz8tM0UC70PmFTOijL2AGFOvja2MDrNHIMc5",
+      "41Rr3/4fpyGyQCNP6I+tdftwMGfpwVb+FJVRiEHnhfcjAEuewqzmhYH2RITlq0N2jMlo4cZRq1KMHHV4BXhaMm55haKLHj2U5YyDMxiMcT4BNIqfwy4ERaIc3VZ6tU7H",
+      "3Hktk/RSE6IQnKpT6OH3DEY7/eDm8Zzm3L1I/CXMlDUhiQ7/F5l30Pv1M7dYHq/IPCw12ehc6y5iwOOJx4Hh+IOuctk5mMeEqeMCiaWiVu3r0G3VHov2nuOszDnJdIVp",
+      "HACTRgz1npGGSZpOxegG15iweEbxYhxsu3aKytNHBBNBvW/mgazU/BXq+X1qVfjXFBXXqPEG4agsfoLh9uNhcz04rfMlbeQqfVz+gWjHwsDKeLiga8bLioNw03+RfS7K",
+      "EKUvx7N7+n7jklTiENLRtVACWGkGZPZVchdmUl167iJOJQlgZj+UhEKfDa3xn+JG+/tLILmgAAD+BGPouOWoO/a3+3Zo1mCxajKftg3xUfdnoE5eA1Xc9xqUBncj9r1f",
+      "b6nopD69yMICsV7yg544uRIpJhwZt5OmC85/IycRQfUiQ/KE95Tt/EQIgWVXCciWZO46qPzpQo5c37p2J5nVnrTraLbliphAZOvI0JcXTFWNkYXQ9ph8EW495di11ZEV",
+      "YmJsnvIsFI9CT1LEHMM40lxyUwO+XPxBPzxtKVEnrNP/PnEdpDmoi/9Y1iIacNPnF3sI+L2l5NFRXbttqsFamuzZEK68o96zIgz8q0GMg7wU3K5IzIaYhruqgEN3xN3f",
+      "dslZm0xPBZTG9OVqmEMriR+lrFu9b9JmT9NWrMFcmGn2o0cWHmIhoYDXplW0v3mzds2uII3SNFUN/8ku2qGY4zLkNpQFhbmCY2RAMmV1yp1bcVq47xNkQZP2q/n+eWZ1",
+      "6hUqrALZVNzjlzq9y5Gg6mPgUyKm0YGJa5x7kANEwgufynAlZ9FnpNZn53eN5oGvvapQEOMy/ZEl1offo3W4snxb/ZLY20E72Z2QdoVbZDLJlpBkeS54oXoLgrAoQPJR",
+      "lcT3s3Dl1kXIzQbWxlPXNZqRU0/T+h9BZdINMjXwKwM/KDwIa1CJXzRlIvZrfpCEqddpCYeJWF8DTFJQuVW7MPML2dEkANQANwQaoqQN/tN5SkfaMaTNCriHEFIw+JJv",
+      "anu/10sO0sK/hxENyW4bevUh59fw/HMLj7h2RtdFiL3KDPLwCTNc9ZBXe0GQMhUKz4rWQcHX4AmWydLD4MNfXqYk4BsTN8Ekq+hbNRECdXnbz0RH3VBVhCXBsDpAOXZF",
+      "IIYWzfIyGuJSeH3cYZNs6rfxgAkYonNuY3tehCm1sgVKhVLlUqTcAPnP1+c+lRuipibWZQLfQWnqml1e7oHCtA/Jn8BLmBkP8YKI9PnWz6uUjYAs/t4kqdDIwMdYt5DO",
+      "1j/oy/RnudKPV5uX5e16zWPv/JghxxNSGn1iI4hqNcmKFSXxCAfXFXxd92YgfZ3vkQoHxI/nEFrk0kmTnV5/Ijzur43AFkR8lSadBnm7tsO3i5+Yy9qi9WOs7ZbM/tDy",
+      "4fU/a5L8nXfcMnKgKCtDXPIZZ2t3Utm/Vo7Vn9R/QMGKWqmZ8i4gCaZ8afquvdB7gKxCx41QF60H6fNTRd0kLrkxghxDimeNRKk+l4m7YG5AgcplsJ0gZvkJy7ZjpHZ2",
+      "/tEWFOIpr8UzlKa3yLMgP8I/lcdnAPRsVuGYm0E2V4cmtCkXynPr30l6Q/NH340/Cb8xGyEZwmq/xzauFbm+qHhGwB+EpdAX+Nv2s9CJblya0yykRgquiqALnC2jDcyL",
+      "U7HxJ1RxGII9s2HVeIEFk85hD1ryuF/NaTXWIqD38q8dDry2qW3G8h0ku/kNLk4Iq2dlI4NBzq8W45vXyf0iUNSRe3mhwyTU1lu+C8NmfnvIUb1k4UKAlvLUUsY3fFFF",
+      "n9ZW/IVQfE9NAnRyqnfm49J8AF6FbWURGj2AlbYI7/qyEpxK5JNWhyl/PshSnppnfJkkDLV7esI1cDMLMXXKWWj/lLiRTroj/ZjKGeQtqmmD/PvsySFN9vNgDW3UKA7c",
+      "5zl03zfuu4ITNdrsOWTLfykijez1xZxwAg0lcVLa8A6W16M9a5b/Hc2I2D+tyXg2bO56eqNgME/2XB+lpBkualKjCoMsKXgKBYRg65yVWdDYpxhvq/PIwi6DlJccL68G",
+      "hV803knYcpFcBWDJUojS3MZrHL8n51R8w6/DMOwwJCZQkWxMPHX3wiAh8DhoBUP2Xb+dejQ2NtBGab1B84MFfLlyfjMok1RG+7L633LEANgo2XarfR6UaCdtGxHYwYrr",
+      "O9nCmswrwmcSdKmaOxs51985k9/QzKMtLmoAxiYS5YOwsWACGo4Blq5ahVEiCYhz1fWu7XXsuB5OoJFZTDogVdz+h9XTJ2xRdHcPn2Jggh5u8RSGSKiUQKS+t9/n/X12",
+      "eUD++zf8be6F3sZ7IjuuShlf/TlHXv3o7Bgv9/UQIjJMs21Rx0HH4yk+D8GZu4Qh72VnahCq/XzzdW71NpClJMyq+XCSdQUXfoQI7NXcfeMs4WJOiQkRcW6Qupvxwyr7",
+      "wEz3IEf2uTZzWWswWEfcUtqODVFCjbX5kD2qMCRtLgsDPb8ldzEk82E9vBH/RUATWtdoPG5o0GD93oarZF9pL+NkCHNvgYXMOHHMpXS9ZarwHPBGWF96I/gavNt61ITH",
+      "tUJpdKJHzBgNzzqLSha771RGdpB79Xw5RZ10CYPWOckAjTqEvHpsmRY9MflKjleP6zd/djcoon6YmwhBqLW3wyAEUj6lZZPRSZF/JcbowU2aYa7A671dZmwjU1Z6905+",
+      "dXIpEfMrodzq3mh/1Drj8ukk0kXByQN6BYr5rTN00VnQgpThc+UU3EymeNiEqUlKDs9pwHCS3SalkIy4CRW/35D5kNYXz/d0Y0KdW4F6l3Csas/qwZhivS1V1kzne/W/",
+      "OJYYdlcO3s8R5lKW+KQYxpu8Wvj9Dhy5JET6AMbem4xkjR5dmSnATZ2uZRFqWylWmhgrmT7HpfLahE7cKIzR4V+FJvE6GWf9TChPI/nVJKtDvJ3FGV/p2q8o/QrEo8zX",
+      "dugBhibJ/gF5hHmsv7E/fJFdmzbOrNG4naJQxoIVj47O8LDccbCJQgltMZJKqocL49cy76jUVDl2apXuhvl5McSVOtZwCtyYrU0sayzEldF3qu765/7y7JIroet95nk3",
+      "UhqlutYPL5eJeklqK0avESTYiILOziHjWDzRhXk77B8KtwNFyPTLJ9sE74LBoIznGvMMQ0fTzE0ho1aBSO11LKChVyo6gjU8uLefCM+DOHU9rkI67zY28Luf0IoK/Q24",
+      "GLBUXu42cwRsuld0Yq4njtBXMEovp/Cc4uvI362CY26dZoIYg5guK9fyJ3zbmCdTiBvxI6cDLhx2WnoloGOnNpwTdXUvuzkd/EYciSDsxobWYWF3bULR966B9jlgj+xG",
+      "E83/skaV+HAXZpQN0tFx66nWqyD/b5nSbOgukWDoRP88DZ7/g0+GRDeNtIPQ5iGhB+aZXuDq1pD0FIKILQGLxfJC/G2AWAAmrgMLqI9+NJNZhH6LeBsen/ww31HjelUi",
+      "PjQ5CtrJer7qe1pU/v36RL5ga56dshTTZve6unBH3xIGQaETrT+3vynx2zqVGXueNGc8TZLQyOnDIatJDIdD+hwEp3RzoLF+wz8M/BQnvwWDwcMyAII0nWZU3zmfCE4z",
+      "e0wNq7x4fTEwzcfvwMDsp8vo3YaCqAuE0DLdruPr8B1cpSHv8bpBHVz8/Dxy2Oc8UwLgVkFMKk8Vnna1stBtssWGKwb5oYOKB0IYJG+5KB56a3irkpfXmRe/Ead0WVfV",
+      "OIL/kqOgxzvdyDzduYlt227CHADZVHBJpBJWSvGoDYJ0zwUnm26AJ0PShvTo4k8Xdnods9yNp4ObVyRrOvVA6LsNlVvAQ4My5Dg4XSOr3E9U2q6UARQ/4DEsBPJSX1WO",
+      "WWBIfTk9l41kwqlGqQTo5AL1bYXPKNuKihqOoWlhUYgsbQCGihmM4aZwTPFqxFSAPH2IJMH18O0GpHk9tMyNiVNBG/aGqKQXZw3ZtZ8QzVms0qCDmyoxe3oGW4yh5bf/",
+      "Y0J+r80k/FESC23S9TrDbwO95tmHafTVflasqUpo0HOxUQFnCpnCQ6GwFx7cde4oaiwNU724z34xlD7Ky0tcqt9k9z7HTHeYoKRQCnPWd55Bz2PXrBKOsP5hw+Ht6NwW",
+      "pLGFSNoQjfXJj5DJKPeK6UBuoEh54nTe35QRTguGKZ8GDmZ8l5+dkhkKfQ/Yyi44Tu4UV7xjMocJNCTh3gGABRaoTUGo2JbSQntErZSVpQ2BfccMqKP02iDTG/LgBGAV",
+      "tPeFt3bUDhn6t8WqiYSBND1HT4TBZJUulcexjY5Ryy1FVteHUz0yQqpB7f/+RipTVx62IKMcrWoAZRTHqgCbdMznCvsYa8DSfIDdAp8BwGDLtP2l1N69XhijIPYxs5Wp",
+      "K0zPbz2mYEnFMcXNMSU0kgPLnZpBahijaWciqgFVieDbv0QdY1Cm3VHDKHRZnOcN9wKEtl55uKtzAWc6lSTRtv6l0DxFzsr9vJ+wfPcI1OzoMzNTON1Hso1GUZlMiTdK",
+      "u24okLEqWDRTUwCfsUG2eKA5Pg3gou0dUVFYr1Pt279iKbfsRwaCLP9u3vzPfV613aqxaHSZqWFky3xjFv+aX+2xik9tP2Inu+kFN0K9klSPnCnJYpoVbaaG3qRyNrEK",
+      "6MrknzjkGWK6GjLSjg8Z5A1pruhtHMHk8qpGL/SbhSogJXaLdmelhpglhTs5plUg2BhgKQb576E6HT7Eic6FsCkJaIoHAf6VKqguEKGTP0oUPaHMkmBr4kjLfWqh/NBh",
+      "T1zPBjhPnlBcbZWcZpbILIoS9DENCJW4xahvvpewsAB8DY9w5gVmqHsTw664mGM13zsHoQaBqPDBxpcji7NpTQC0Q2uZS374m+DTG2Vdts56CgULwTuOBj76IRZ4oA84",
+      "mTpQSdGrKHGIZ61W9pvKM9QGawEgVeKLodLxv13E3dY9Yp2KAQUQf1QLWk4+3Khcz3zGQ18Y/wHeD56ZIx67UxxJRhGOZPylT8NgJVKQa3LSXnwfs2+i5E0UWp5T1yIZ",
+      "0cDjbw32PmV29GrqbOrNIZuThwflh3Lsoa0dlVVnbqgvdzTDw9K8p0y/7UfaICTJ1GoCDz54XNNtL4QpSUTwn60GC2Qac+VjrT1BjUmLNC6oYVKufHaHfUkg0AsstXhM",
+      "Ts5uNq/CDTwvfuu4eSM1T4KIyzfqscQu4vDARHTVc04lZ/l6LPHAaEelC011rZl3EmmXbFe1G6VgsXN6RQNEeTcdh+GUtI61tEdoelwH11eeqRi/gJ1A8MBn9bfT5Fyh",
+      "AmsvT2Lc/k0p9LeEH1I0Sq3efxYOYz6A8P6fo7lzoDgAuhSuFpO4ojCM5LG25Hp32h2OnsW5N087ErKse1mkQydIDFYyHj/7tiBikOrRlYSGQvZXTvgLFT1NcYATSmxi",
+      "F8F/iMAJ0Jg6M06qeNq13vflUC9KxIrf9FB1dnug/2JlVkL0NFyTA9FquxpvmbmuLFvTg2qg9eL0wabmA+boXgfGH2j5hmnbKIUmpm3LFhAAAA=="
+    ];
+    const DEFAULT_PORTAL_BG = 'data:image/webp;base64,' + PORTAL_BG_CHUNKS.join('');
+    const PORTAL_BG_STORAGE_KEY = 'asst_portal_bg_custom';
+
+    function initPortalBg() {
+      const img = document.getElementById('portal-bg-img');
+      const btnReset = document.getElementById('btnResetPortalBg');
+      if (!img) return;
+      let saved = null;
+      try { saved = localStorage.getItem(PORTAL_BG_STORAGE_KEY); } catch (_) {}
+      img.src = saved || DEFAULT_PORTAL_BG;
+      if (btnReset) btnReset.classList.toggle('hidden', !saved);
+    }
+
+    function handlePortalBgUpload(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const img = document.getElementById('portal-bg-img');
+        const btnReset = document.getElementById('btnResetPortalBg');
+        if (img) img.src = dataUrl;
+        if (btnReset) btnReset.classList.remove('hidden');
+        try { localStorage.setItem(PORTAL_BG_STORAGE_KEY, dataUrl); } catch (_) {}
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetPortalBg() {
+      try { localStorage.removeItem(PORTAL_BG_STORAGE_KEY); } catch (_) {}
+      const img = document.getElementById('portal-bg-img');
+      const btnReset = document.getElementById('btnResetPortalBg');
+      const input = document.getElementById('portalBgUpload');
+      if (img) img.src = DEFAULT_PORTAL_BG;
+      if (btnReset) btnReset.classList.add('hidden');
+      if (input) input.value = '';
+    }
+
+    // =========================================================================
+    // GLOBAL UTILITIES, FORMATTING, TOOLTIP & SAFE CANVAS SETUP
+    // =========================================================================
+    const EPS = 1e-7;
+    const clampZero = v => (Math.abs(v) < 1e-9 ? 0 : v);
+    const numVal = (id, fb = 0) => {
+      const el = document.getElementById(id);
+      if (!el) return fb;
+      const v = parseFloat(el.value);
+      return Number.isNaN(v) ? fb : v;
+    };
+    const fmtID = (v, d = 2) => {
+      const n = clampZero(Number(v) || 0);
+      return n.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+    };
+    const fmtClean = (v, maxD = 2) => {
+      const n = clampZero(Number(v) || 0);
+      return n.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: maxD });
+    };
+
+    // Standardized Error Computation & Badge Color
+    function calcErrorInfo(teori, eksp) {
+      const t = clampZero(teori), e = clampZero(eksp);
+      const diff = Math.abs(e - t);
+      if (Math.abs(t) < EPS) {
+        if (Math.abs(e) < EPS) {
+          return { diff: 0, pct: 0, text: '0,00%', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+        }
+        return { diff, pct: null, text: '—', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      }
+      const pct = (diff / Math.abs(t)) * 100;
+      const cls = pct <= 5
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : pct <= 10
+          ? 'bg-amber-100 text-amber-800 border-amber-200'
+          : 'bg-rose-100 text-rose-800 border-rose-200';
+      return { diff, pct, text: fmtID(pct, 2) + '%', cls };
+    }
+    const errPill = info => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold num border ${info.cls}">${info.text}</span>`;
+
+    // Global Hover Tooltip
+    const tt = {
+      el: document.getElementById('globalTooltip'),
+      t: document.getElementById('ttTitle'),
+      b: document.getElementById('ttBody'),
+      show(e, title, html) {
+        this.t.textContent = title;
+        this.b.innerHTML = html;
+        this.el.classList.remove('hidden');
+        const tw = this.el.offsetWidth || 180, th = this.el.offsetHeight || 70;
+        let lx = e.clientX + 14, ly = e.clientY - th - 10;
+        if (lx + tw > window.innerWidth - 10) lx = e.clientX - tw - 14;
+        if (ly < 10) ly = e.clientY + 14;
+        this.el.style.left = lx + 'px';
+        this.el.style.top = ly + 'px';
+      },
+      hide() { this.el.classList.add('hidden'); }
+    };
+
+    // Safe HiDPI Canvas Setup (never crashes when hidden)
+    function setupCanvas(canvas, cssHeight) {
+      if (!canvas) return null;
+      const parent = canvas.parentElement;
+      const w = parent ? parent.clientWidth : 0;
+      if (w <= 0) return null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, cssHeight);
+      return { ctx, cw: w, ch: cssHeight };
+    }
+
+    function drawPill(ctx, text, x, y, color = '#0f172a', bg = 'rgba(255,255,255,0.92)') {
+      ctx.save();
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 8, ph = 15;
+      const rx = Math.max(4, Math.min(x - pw / 2, ctx.canvas.clientWidth - pw - 4));
+      const ry = y - ph / 2;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = color + '55';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, pw, ph, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, rx + pw / 2, ry + ph / 2 + 0.5);
+      ctx.restore();
+    }
+
+    // Generic 1D Diagram Plotter (SFD: + up, BMD: - up / + down)
+    function drawDiagram1D(canvas, cssH, xMin, xMax, pts, opts) {
+      const sc = setupCanvas(canvas, cssH);
+      if (!sc) return;
+      const { ctx, cw, ch } = sc;
+      const padL = 62, padR = 36, padT = 24, padB = 22;
+      const spanX = Math.max(EPS, xMax - xMin);
+      const sx = (cw - padL - padR) / spanX;
+      const toX = x => padL + (x - xMin) * sx;
+
+      let maxPos = 0.001, maxNeg = 0.001;
+      pts.forEach(p => {
+        if (p.v > 0) maxPos = Math.max(maxPos, p.v);
+        else maxNeg = Math.max(maxNeg, -p.v);
+      });
+      if (opts.extraPts) {
+        opts.extraPts.forEach(p => {
+          if (p.v > 0) maxPos = Math.max(maxPos, p.v);
+          else maxNeg = Math.max(maxNeg, -p.v);
+        });
+      }
+
+      const plotH = ch - padT - padB;
+      let baseY, toY;
+      if (opts.invertY) {
+        // BMD / GP BM: Negative UP, Positive DOWN
+        const tot = maxNeg + maxPos;
+        baseY = padT + (maxNeg / tot) * plotH;
+        toY = v => baseY + (v / tot) * plotH;
+      } else {
+        // SFD / GP Reaksi / GP SF: Positive UP, Negative DOWN
+        const tot = maxPos + maxNeg;
+        baseY = padT + (maxPos / tot) * plotH;
+        toY = v => baseY - (v / tot) * plotH;
+      }
+
+      const render = (hoverX = null) => {
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Vertical guide lines
+        if (opts.guides) {
+          opts.guides.forEach(g => {
+            ctx.strokeStyle = g.color || '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(toX(g.x), padT - 4); ctx.lineTo(toX(g.x), ch - padB); ctx.stroke();
+            ctx.setLineDash([]);
+          });
+        }
+
+        // Zero axis
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(toX(xMin), baseY); ctx.lineTo(toX(xMax), baseY); ctx.stroke();
+
+        ctx.font = '600 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'right';
+        ctx.fillText('0', toX(xMin) - 6, baseY + 3);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = opts.color;
+        ctx.font = '700 10.5px Inter, sans-serif';
+        ctx.fillText(opts.title, toX(xMin), 12);
+
+        // Filled polygon
+        if (pts.length >= 2) {
+          ctx.beginPath();
+          ctx.moveTo(toX(pts[0].x), baseY);
+          pts.forEach(p => ctx.lineTo(toX(p.x), toY(p.v)));
+          ctx.lineTo(toX(pts[pts.length - 1].x), baseY);
+          ctx.closePath();
+          ctx.fillStyle = opts.color + '20';
+          ctx.fill();
+
+          // Stroke curve
+          ctx.beginPath();
+          pts.forEach((p, i) => i === 0 ? ctx.moveTo(toX(p.x), toY(p.v)) : ctx.lineTo(toX(p.x), toY(p.v)));
+          ctx.strokeStyle = opts.color;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+
+        // Peak/key labels
+        if (opts.labels) {
+          opts.labels.forEach(lb => {
+            if (Math.abs(lb.v) > 1e-4) {
+              const py = toY(lb.v);
+              const isAbove = opts.invertY ? lb.v < 0 : lb.v >= 0;
+              const ly = Math.min(ch - 10, Math.max(16, isAbove ? py - 9 : py + 12));
+              drawPill(ctx, fmtID(lb.v, opts.dec ?? 2), toX(lb.x), ly, opts.color);
+            }
+          });
+        }
+
+        // Overlay experimental dots (e.g. Bab 4)
+        if (opts.extraPts) {
+          opts.extraPts.forEach(ep => {
+            ctx.fillStyle = '#f97316';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(toX(ep.x), toY(ep.v), 4, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          });
+        }
+
+        // Pointer line (simulation or hover)
+        const pxLine = hoverX !== null ? hoverX : opts.markerX;
+        if (pxLine !== null && pxLine !== undefined) {
+          const hx = toX(pxLine);
+          ctx.strokeStyle = hoverX !== null ? '#0f172a' : '#2563eb';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(hx, padT - 4); ctx.lineTo(hx, ch - padB + 4); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      };
+
+      render(null);
+
+      if (opts.onHover) {
+        canvas.onmousemove = e => {
+          const rect = canvas.getBoundingClientRect();
+          const xv = Math.max(xMin, Math.min(xMax, xMin + (e.clientX - rect.left - padL) / sx));
+          render(xv);
+          opts.onHover(e, xv);
+        };
+        canvas.onmouseleave = () => {
+          render(null);
+          tt.hide();
+          if (opts.onLeave) opts.onLeave();
+        };
+      }
+    }
+
+    // =========================================================================
+    // SPA NAVIGATION
+    // =========================================================================
+    let currentView = 'portal';
+    let b1Mode = 'superposisi';
+    let b2Sub = 'merata';
+    let b2AMode = 'superposisi';
+    let b2BMode = 'superposisi';
+    let b3Sub = 'percA';
+    let b4Sub = 'reaksi';
+
+    function navigate(view) {
+      currentView = view;
+      ['portal', 'asst-hub', 'bab1', 'bab2', 'bab3', 'bab4'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden', v !== view);
+      });
+
+      const bgLayer = document.getElementById('portal-bg-layer');
+      const footer = document.getElementById('appFooter');
+      const isPortal = view === 'portal';
+      if (bgLayer) bgLayer.classList.toggle('hidden', !isPortal);
+      if (footer) {
+        footer.className = isPortal
+          ? 'relative z-10 bg-slate-900/75 backdrop-blur-sm border-t border-white/10 py-3.5 text-center text-xs text-slate-200 no-print mt-10'
+          : 'relative z-10 bg-white border-t border-slate-200 py-3.5 text-center text-xs text-slate-500 no-print mt-10';
+      }
+
+      const bc = document.getElementById('breadcrumb');
+      const pills = document.getElementById('headerBabPills');
+      const btnPrint = document.getElementById('btnPrintGlobal');
+      const btnDl = document.getElementById('btnDownloadReport');
+      const inASST = ['asst-hub', 'bab1', 'bab2', 'bab3', 'bab4'].includes(view);
+      const inBab = ['bab1', 'bab2', 'bab3', 'bab4'].includes(view);
+
+      pills.classList.toggle('hidden', !inASST);
+      pills.classList.toggle('md:inline-flex', inASST);
+      btnPrint.classList.toggle('hidden', !inBab);
+      btnPrint.classList.toggle('inline-flex', inBab);
+      if (btnDl) {
+        btnDl.classList.toggle('hidden', !inBab);
+        btnDl.classList.toggle('inline-flex', inBab);
+      }
+
+      document.querySelectorAll('.hdr-bab-btn').forEach(btn => {
+        const active = btn.dataset.bab === view;
+        btn.className = active
+          ? 'hdr-bab-btn px-2.5 py-1 rounded-md bg-blue-600 text-white cursor-pointer'
+          : 'hdr-bab-btn px-2.5 py-1 rounded-md text-slate-300 hover:text-white cursor-pointer';
+      });
+
+      const titles = {
+        bab1: 'Bab 1: Kantilever',
+        bab2: 'Bab 2: Simple Beam',
+        bab3: 'Bab 3: Balok Gerber',
+        bab4: 'Bab 4: Garis Pengaruh'
+      };
+      if (view === 'portal') {
+        bc.innerHTML = `<span class="text-white font-semibold">Portal</span>`;
+      } else if (view === 'asst-hub') {
+        bc.innerHTML = `<button type="button" onclick="navigate('portal')" class="hover:text-white cursor-pointer">Portal</button><span class="text-slate-500">›</span><span class="text-white font-semibold">ASST</span>`;
+      } else {
+        bc.innerHTML = `<button type="button" onclick="navigate('portal')" class="hover:text-white cursor-pointer">Portal</button><span class="text-slate-500">›</span><button type="button" onclick="navigate('asst-hub')" class="hover:text-white cursor-pointer">ASST</button><span class="text-slate-500">›</span><span class="text-white font-semibold">${titles[view] || ''}</span>`;
+      }
+
+      tt.hide();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(redrawActiveView);
+    }
+
+    function downloadReportHTML() {
+      const sec = document.getElementById('view-' + currentView);
+      if (!sec) return;
+      const clone = sec.cloneNode(true);
+      clone.classList.remove('hidden');
+
+      // Remove interactive/no-print controls from exported report
+      clone.querySelectorAll('.no-print').forEach(el => el.remove());
+      clone.querySelectorAll('.hidden.print\\:block').forEach(el => {
+        el.classList.remove('hidden');
+        el.style.display = 'block';
+      });
+
+      // Convert visible canvases to crisp PNG images
+      const origCanvases = sec.querySelectorAll('canvas');
+      const cloneCanvases = clone.querySelectorAll('canvas');
+      origCanvases.forEach((orig, idx) => {
+        const cClone = cloneCanvases[idx];
+        if (!cClone) return;
+        if (orig.width > 0 && orig.height > 0) {
+          const img = document.createElement('img');
+          img.src = orig.toDataURL('image/png');
+          img.style.width = '100%';
+          img.style.height = 'auto';
+          img.style.display = 'block';
+          img.style.marginBottom = '8px';
+          cClone.parentNode.replaceChild(img, cClone);
+        } else {
+          cClone.remove();
+        }
+      });
+
+      const titleMap = {
+        bab1: 'Laporan_ASST_Bab1_Kantilever',
+        bab2: 'Laporan_ASST_Bab2_SimpleBeam',
+        bab3: 'Laporan_ASST_Bab3_BalokGerber',
+        bab4: 'Laporan_ASST_Bab4_GarisPengaruh'
+      };
+      const fileBase = titleMap[currentView] || 'Laporan_ASST';
+      const htmlDoc = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${fileBase} — DTSL FT UGM</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #ffffff; color: #0f172a; padding: 24px; max-width: 1024px; margin: 0 auto; }
+    .num { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .print-break-inside { break-inside: avoid; margin-bottom: 16px; }
+    @media print { .no-print-btn { display: none !important; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="no-print-btn mb-4 flex justify-between items-center border-b pb-3">
+    <div class="text-xs text-slate-500">Departemen Teknik Sipil dan Lingkungan FT UGM • Musuko Satyo Wardhana</div>
+    <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-bold cursor-pointer">🖨 Cetak / Simpan PDF</button>
+  </div>
+  ${clone.innerHTML}
+</body>
+</html>`;
+
+      const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileBase + '.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function redrawActiveView() {
+      if (currentView === 'bab1') b1Update();
+      else if (currentView === 'bab2') b2Update();
+      else if (currentView === 'bab3') b3Update();
+      else if (currentView === 'bab4') b4Update();
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(redrawActiveView));
+
+    // =========================================================================
+    // BAB 1: STRUKTUR KANTILEVER
+    // =========================================================================
+    function b1Reset() {
+      document.getElementById('b1_akiri').value = 3;
+      document.getElementById('b1_a1').value = 3;
+      document.getElementById('b1_L').value = 17.5;
+      document.getElementById('b1_z').value = 10;
+      document.getElementById('b1_Q1').value = 0.6;
+      document.getElementById('b1_Q2').value = 0.08;
+      document.getElementById('b1_W1').value = 1;
+      document.getElementById('b1_x1').value = 12.5;
+      document.getElementById('b1_W2').value = 3;
+      document.getElementById('b1_x2').value = 15;
+      document.getElementById('b1_Peksp').value = 7.5;
+      document.getElementById('b1_Meksp').value = 75;
+      document.getElementById('b1_SFeksp').value = 7;
+      b1Update();
+    }
+
+    function b1EvalAt(x, side, p) {
+      // Beban Terpusat (untuk x in [0, L])
+      let sf_tp = 0, bm_tp = 0;
+      const loads = [{ W: p.W1, x: p.x1 }, { W: p.W2, x: p.x2 }];
+      loads.forEach(ld => {
+        if (ld.x > x + EPS || (Math.abs(ld.x - x) < EPS && side === 'left')) {
+          sf_tp += ld.W;
+          bm_tp -= ld.W * (ld.x - x);
+        }
+      });
+
+      // Beban Merata (untuk x in [0, L])
+      let sf_mr = 0, bm_mr = 0;
+      if (x <= p.a1 + EPS) {
+        const d1 = Math.max(0, p.a1 - x);
+        const d2 = Math.max(0, p.L - p.a1);
+        sf_mr = p.Q1 * d1 + p.Q2 * d2;
+        bm_mr = -0.5 * p.Q1 * d1 * d1 - p.Q2 * d2 * (d1 + d2 / 2);
+      } else {
+        const d2 = Math.max(0, p.L - x);
+        sf_mr = p.Q2 * d2;
+        bm_mr = -0.5 * p.Q2 * d2 * d2;
+      }
+
+      return {
+        tp: { sf: clampZero(sf_tp), bm: clampZero(bm_tp) },
+        mr: { sf: clampZero(sf_mr), bm: clampZero(bm_mr) },
+        sup: { sf: clampZero(sf_tp + sf_mr), bm: clampZero(bm_tp + bm_mr) }
+      };
+    }
+
+    function b1DrawSchema(canvas, p) {
+      const sc = setupCanvas(canvas, 145);
+      if (!sc) return;
+      const { ctx, cw, ch } = sc;
+      const padL = 62, padR = 36;
+      const sx = (cw - padL - padR) / p.L;
+      const toX = x => padL + x * sx;
+      const by = 88;
+
+      // Fixed support hatching at x = 0
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(toX(0) - 12, by - 26, 12, 52);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(toX(0), by - 26); ctx.lineTo(toX(0), by + 26); ctx.stroke();
+
+      // Distributed load blocks Q1 & Q2
+      if (b1Mode !== 'terpusat') {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.2;
+        ctx.fillRect(toX(0), by - 24, toX(p.a1) - toX(0), 22);
+        ctx.strokeRect(toX(0), by - 24, toX(p.a1) - toX(0), 22);
+
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+        ctx.strokeStyle = '#2563eb';
+        ctx.fillRect(toX(p.a1), by - 12, toX(p.L) - toX(p.a1), 10);
+        ctx.strokeRect(toX(p.a1), by - 12, toX(p.L) - toX(p.a1), 10);
+
+        ctx.font = '700 9.5px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#b45309'; ctx.fillText(`Q₁=${fmtClean(p.Q1)}`, (toX(0) + toX(p.a1)) / 2, by - 28);
+        ctx.fillStyle = '#1d4ed8'; ctx.fillText(`Q₂=${fmtClean(p.Q2)} N/cm`, (toX(p.a1) + toX(p.L)) / 2, by - 16);
+      }
+
+      // Beam line
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(toX(0), by); ctx.lineTo(toX(p.L), by); ctx.stroke();
+
+      // Point loads W1, W2
+      if (b1Mode !== 'merata') {
+        [{ W: p.W1, x: p.x1, lbl: 'W₁' }, { W: p.W2, x: p.x2, lbl: 'W₂' }].forEach(ld => {
+          const lx = toX(ld.x);
+          ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(lx, by - 52); ctx.lineTo(lx, by - 4); ctx.stroke();
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath(); ctx.moveTo(lx, by - 1); ctx.lineTo(lx - 4, by - 9); ctx.lineTo(lx + 4, by - 9); ctx.closePath(); ctx.fill();
+          drawPill(ctx, `${ld.lbl}=${fmtClean(ld.W)}N`, lx, by - 60, '#b91c1c');
+        });
+      }
+
+      // Labels
+      ctx.fillStyle = '#0f172a'; ctx.font = '700 10.5px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('A (0)', toX(0), by + 38);
+      ctx.fillText(`E (${fmtClean(p.a1)})`, toX(p.a1), by + 22);
+      ctx.fillText(`D (${fmtClean(p.L)} cm)`, toX(p.L), by + 22);
+    }
+
+    function b1Update() {
+      const p = {
+        akiri: numVal('b1_akiri', 3),
+        a1: numVal('b1_a1', 3),
+        L: numVal('b1_L', 17.5),
+        z: numVal('b1_z', 10),
+        Q1: numVal('b1_Q1', 0.6),
+        Q2: numVal('b1_Q2', 0.08),
+        W1: numVal('b1_W1', 1),
+        x1: numVal('b1_x1', 12.5),
+        W2: numVal('b1_W2', 3),
+        x2: numVal('b1_x2', 15),
+        Peksp: numVal('b1_Peksp', 7.5),
+        Meksp: numVal('b1_Meksp', 75),
+        SFeksp: numVal('b1_SFeksp', 7)
+      };
+
+      const errBox = document.getElementById('b1ErrorBox');
+      let errMsg = '';
+      if (p.L <= 0 || p.z <= 0) errMsg = 'Panjang bentang L dan lengan momen z harus > 0.';
+      else if (p.x1 <= 0 || p.x1 > p.L || p.x2 <= 0 || p.x2 > p.L) errMsg = `Posisi beban harus memenuhi 0 < x₁, x₂ ≤ ${p.L} cm.`;
+      else if (Math.abs(p.x1 - p.x2) < EPS) errMsg = 'Posisi beban x₁ dan x₂ tidak boleh sama (x₁ ≠ x₂).';
+
+      if (errMsg) {
+        errBox.textContent = errMsg;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+
+      document.getElementById('b1PrintMeta').textContent = `L=${fmtClean(p.L)} cm | Q₁=${fmtClean(p.Q1)}, Q₂=${fmtClean(p.Q2)} N/cm | W₁=${fmtClean(p.W1)}N @ ${fmtClean(p.x1)}cm, W₂=${fmtClean(p.W2)}N @ ${fmtClean(p.x2)}cm`;
+
+      // Exact Reactions
+      const RAV_tp = p.W1 + p.W2;
+      const RAM_tp = -(p.W1 * p.x1 + p.W2 * p.x2);
+      const P_kiri = p.Q1 * p.akiri;
+      const M_kiri = -0.5 * p.Q1 * p.akiri * p.akiri;
+      const RAV_mr = P_kiri + p.Q1 * p.a1 + p.Q2 * (p.L - p.a1);
+      const at0 = b1EvalAt(0, 'right', p);
+      const RAM_mr = at0.mr.bm - M_kiri;
+      const RAV_sup = RAV_tp + RAV_mr;
+      const RAM_sup = RAM_tp + RAM_mr;
+
+      // Error Reference: SF_sup(0+) & |BM_sup(0+)|
+      const Va_teori = at0.sup.sf;
+      const M_teori = Math.abs(at0.sup.bm);
+      const P_teori = M_teori / p.z;
+      const errM = calcErrorInfo(M_teori, p.Meksp);
+      const errSF = calcErrorInfo(Va_teori, p.SFeksp);
+      const errP = calcErrorInfo(P_teori, p.Peksp);
+
+      document.getElementById('b1KPIs').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Reaksi Total R<sub>AV</sub></div>
+          <div class="text-xl font-extrabold num text-slate-900 mt-1">${fmtID(RAV_sup, 3)} N</div>
+          <div class="text-[11px] text-slate-500 num mt-0.5">Terpusat ${fmtID(RAV_tp, 2)} + Merata ${fmtID(RAV_mr, 2)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start gap-2">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">Gaya Geser SF<sub>A+</sub></div>
+            ${errPill(errSF)}
+          </div>
+          <div class="text-xl font-extrabold num text-blue-700 mt-1">${fmtID(Va_teori, 3)} N</div>
+          <div class="text-[11px] text-slate-500 num mt-0.5">Eksperimen: ${fmtID(p.SFeksp, 2)} N</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start gap-2">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">Momen |BM<sub>A+</sub>|</div>
+            ${errPill(errM)}
+          </div>
+          <div class="text-xl font-extrabold num text-violet-700 mt-1">${fmtID(M_teori, 3)} N·cm</div>
+          <div class="text-[11px] text-slate-500 num mt-0.5">Eksperimen: ${fmtID(p.Meksp, 2)} N·cm</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start gap-2">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase">Gaya Neraca P<sub>teori</sub></div>
+            ${errPill(errP)}
+          </div>
+          <div class="text-xl font-extrabold num text-emerald-700 mt-1">${fmtID(P_teori, 3)} N</div>
+          <div class="text-[11px] text-slate-500 num mt-0.5">Eksperimen: ${fmtID(p.Peksp, 2)} N (z=${fmtClean(p.z)})</div>
+        </div>
+      `;
+
+      // Diagrams
+      b1DrawSchema(document.getElementById('b1_schema'), p);
+      const modeKey = b1Mode === 'terpusat' ? 'tp' : b1Mode === 'merata' ? 'mr' : 'sup';
+      const critXs = [...new Set([0, p.a1, p.x1, p.x2, p.L])].sort((a, b) => a - b);
+      const sfPts = [], bmPts = [];
+      const N = 120;
+      const sampleXs = [...new Set([...critXs, ...Array.from({ length: N + 1 }, (_, i) => (i / N) * p.L)])].sort((a, b) => a - b);
+      sampleXs.forEach(xx => {
+        const isLoad = (Math.abs(xx - p.x1) < EPS || Math.abs(xx - p.x2) < EPS) && b1Mode !== 'merata';
+        if (isLoad) {
+          sfPts.push({ x: xx, v: b1EvalAt(xx, 'left', p)[modeKey].sf });
+          sfPts.push({ x: xx, v: b1EvalAt(xx, 'right', p)[modeKey].sf });
+        } else {
+          sfPts.push({ x: xx, v: b1EvalAt(xx, 'right', p)[modeKey].sf });
+        }
+        bmPts.push({ x: xx, v: b1EvalAt(xx, 'right', p)[modeKey].bm });
+      });
+
+      const guides = critXs.filter(x => x > 0 && x < p.L).map(x => ({ x }));
+      const sfLabels = [{ x: 0, v: b1EvalAt(0, 'right', p)[modeKey].sf }];
+      const bmLabels = [{ x: 0, v: b1EvalAt(0, 'right', p)[modeKey].bm }];
+
+      drawDiagram1D(document.getElementById('b1_sfd'), 150, 0, p.L, sfPts, {
+        title: `SFD Kantilever (${b1Mode.toUpperCase()}) — (N) • (+) di atas`,
+        color: '#2563eb', invertY: false, guides, labels: sfLabels,
+        onHover: (e, xv) => {
+          const val = b1EvalAt(xv, 'right', p)[modeKey];
+          tt.show(e, `x = ${fmtID(xv, 2)} cm`, `<div class="text-blue-300">SF = ${fmtID(val.sf, 3)} N</div><div class="text-violet-300">BM = ${fmtID(val.bm, 3)} N·cm</div>`);
+        }
+      });
+      drawDiagram1D(document.getElementById('b1_bmd'), 155, 0, p.L, bmPts, {
+        title: `BMD Kantilever (${b1Mode.toUpperCase()}) — (N·cm) • (–) di atas`,
+        color: '#7c3aed', invertY: true, guides, labels: bmLabels,
+        onHover: (e, xv) => {
+          const val = b1EvalAt(xv, 'right', p)[modeKey];
+          tt.show(e, `x = ${fmtID(xv, 2)} cm`, `<div class="text-blue-300">SF = ${fmtID(val.sf, 3)} N</div><div class="text-violet-300 font-bold">BM = ${fmtID(val.bm, 3)} N·cm</div>`);
+        }
+      });
+
+      // Tables
+      const ptsNamed = [
+        { name: 'A (Tumpuan)', x: 0 },
+        { name: 'E (Batas Q₁)', x: p.a1 },
+        { name: 'B (Beban W₁)', x: p.x1 },
+        { name: 'C (Beban W₂)', x: p.x2 },
+        { name: 'D (Ujung)', x: p.L }
+      ].sort((a, b) => a.x - b.x);
+
+      document.getElementById('b1Tables').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">1. Reaksi Peletakan Tumpuan A</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-4 text-left">Komponen</th><th class="py-2 px-4">Beban Terpusat</th><th class="py-2 px-4">Beban Merata</th><th class="py-2 px-4">Superposisi</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">
+              <tr><td class="py-2 px-4 text-left font-sans font-semibold">Reaksi Vertikal R<sub>AV</sub> (N)</td><td class="py-2 px-4">${fmtID(RAV_tp, 3)}</td><td class="py-2 px-4">${fmtID(RAV_mr, 3)}</td><td class="py-2 px-4 font-bold text-slate-900">${fmtID(RAV_sup, 3)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-semibold">Reaksi Momen R<sub>AM</sub> (N·cm)</td><td class="py-2 px-4">${fmtID(RAM_tp, 3)}</td><td class="py-2 px-4">${fmtID(RAM_mr, 3)}</td><td class="py-2 px-4 font-bold text-slate-900">${fmtID(RAM_sup, 3)}</td></tr>
+              <tr class="bg-blue-50/40"><td class="py-2 px-4 text-left font-sans font-semibold">Acuan Sensor: SF<sub>A+</sub> (N) / BM<sub>A+</sub> (N·cm)</td><td class="py-2 px-4">${fmtID(at0.tp.sf, 3)} / ${fmtID(at0.tp.bm, 3)}</td><td class="py-2 px-4">${fmtID(at0.mr.sf, 3)} / ${fmtID(at0.mr.bm, 3)}</td><td class="py-2 px-4 font-bold text-blue-800">${fmtID(at0.sup.sf, 3)} / ${fmtID(at0.sup.bm, 3)}</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">2. Gaya Geser / Shear Force (N)</div>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+              <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3 text-left">Titik (x)</th><th class="py-2 px-3">Terpusat</th><th class="py-2 px-3">Merata</th><th class="py-2 px-3">Superposisi</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 num">${ptsNamed.map(pt => {
+                const isLd = Math.abs(pt.x - p.x1) < EPS || Math.abs(pt.x - p.x2) < EPS;
+                if (isLd) {
+                  const vL = b1EvalAt(pt.x, 'left', p), vR = b1EvalAt(pt.x, 'right', p);
+                  return `
+                    <tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.name} kiri (${fmtClean(pt.x)})</td><td class="py-1.5 px-3">${fmtID(vL.tp.sf, 3)}</td><td class="py-1.5 px-3">${fmtID(vL.mr.sf, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(vL.sup.sf, 3)}</td></tr>
+                    <tr class="bg-slate-50/70"><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.name} kanan (${fmtClean(pt.x)})</td><td class="py-1.5 px-3">${fmtID(vR.tp.sf, 3)}</td><td class="py-1.5 px-3">${fmtID(vR.mr.sf, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(vR.sup.sf, 3)}</td></tr>`;
+                }
+                const v = b1EvalAt(pt.x, 'right', p);
+                return `<tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.name} (${fmtClean(pt.x)})</td><td class="py-1.5 px-3">${fmtID(v.tp.sf, 3)}</td><td class="py-1.5 px-3">${fmtID(v.mr.sf, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(v.sup.sf, 3)}</td></tr>`;
+              }).join('')}</tbody>
+            </table></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">3. Momen Lentur / Bending Moment (N·cm)</div>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+              <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3 text-left">Titik (x)</th><th class="py-2 px-3">Terpusat</th><th class="py-2 px-3">Merata</th><th class="py-2 px-3">Superposisi</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 num">${ptsNamed.map(pt => {
+                const v = b1EvalAt(pt.x, 'right', p);
+                return `<tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.name} (${fmtClean(pt.x)})</td><td class="py-1.5 px-3">${fmtID(v.tp.bm, 3)}</td><td class="py-1.5 px-3">${fmtID(v.mr.bm, 3)}</td><td class="py-1.5 px-3 font-bold text-violet-800">${fmtID(v.sup.bm, 3)}</td></tr>`;
+              }).join('')}</tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">4. Perbandingan Nilai Eksperimen vs Teori &amp; Persentase Error</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-4 text-left">Parameter</th><th class="py-2 px-4">Teori (Eksak)</th><th class="py-2 px-4">Eksperimen</th><th class="py-2 px-4">Selisih |Δ|</th><th class="py-2 px-4 text-center">Error (%)</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">
+              <tr><td class="py-2 px-4 text-left font-sans font-semibold">Gaya Geser SF<sub>A+</sub> (N)</td><td class="py-2 px-4">${fmtID(Va_teori, 3)}</td><td class="py-2 px-4">${fmtID(p.SFeksp, 2)}</td><td class="py-2 px-4">${fmtID(errSF.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(errSF)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-semibold">Momen |BM<sub>A+</sub>| (N·cm)</td><td class="py-2 px-4">${fmtID(M_teori, 3)}</td><td class="py-2 px-4">${fmtID(p.Meksp, 2)}</td><td class="py-2 px-4">${fmtID(errM.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(errM)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-semibold">Gaya Neraca P (N)</td><td class="py-2 px-4">${fmtID(P_teori, 3)}</td><td class="py-2 px-4">${fmtID(p.Peksp, 2)}</td><td class="py-2 px-4">${fmtID(errP.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(errP)}</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // BAB 2: SIMPLE BEAM
+    // =========================================================================
+    let b2CRows = [
+      { W: 5, de: 5.58 },
+      { W: 10, de: 11.41 },
+      { W: 15, de: 17.90 }
+    ];
+
+    function b2GetGlobal() {
+      const L = Math.max(10, numVal('b2_L', 360));
+      const q = Math.max(0, numVal('b2_q', 0.03));
+      const pts = [
+        { lbl: 'C', x: numVal('b2_tC', 90) },
+        { lbl: 'D', x: numVal('b2_tD', 150) },
+        { lbl: 'E', x: numVal('b2_tE', 200) },
+        { lbl: 'F', x: numVal('b2_tF', 230) }
+      ].filter(p => p.x > 0 && p.x < L);
+      return { L, q, pts };
+    }
+    function b2ResetGlobal() {
+      document.getElementById('b2_L').value = 360;
+      document.getElementById('b2_q').value = 0.03;
+      document.getElementById('b2_tC').value = 90;
+      document.getElementById('b2_tD').value = 150;
+      document.getElementById('b2_tE').value = 200;
+      document.getElementById('b2_tF').value = 230;
+      b2Update();
+    }
+    function b2ResetA() {
+      document.getElementById('b2a_W').value = 15;
+      document.getElementById('b2a_x').value = 200;
+      document.getElementById('b2a_PAe').value = 6.5;
+      document.getElementById('b2a_PBe').value = 8.2;
+      b2Update();
+    }
+    function b2ResetB() {
+      document.getElementById('b2b_W1').value = 5;
+      document.getElementById('b2b_x1').value = 150;
+      document.getElementById('b2b_W2').value = 10;
+      document.getElementById('b2b_x2').value = 230;
+      document.getElementById('b2b_PAe').value = 6.3;
+      document.getElementById('b2b_PBe').value = 8.3;
+      b2Update();
+    }
+    function b2ResetCParams() {
+      document.getElementById('b2c_E').value = 20000;
+      document.getElementById('b2c_b').value = 47;
+      document.getElementById('b2c_h').value = 47;
+      document.getElementById('b2c_t').value = 2;
+      document.getElementById('b2c_x').value = 90;
+      b2Update();
+    }
+    function b2ResetCRows() {
+      b2CRows = [{ W: 5, de: 5.58 }, { W: 10, de: 11.41 }, { W: 15, de: 17.90 }];
+      b2RenderCRowsInput();
+      b2UpdatePercC();
+    }
+    function b2AddCRow() {
+      const nextW = b2CRows.length ? b2CRows[b2CRows.length - 1].W + 5 : 5;
+      b2CRows.push({ W: nextW, de: 0 });
+      b2RenderCRowsInput();
+      b2UpdatePercC();
+    }
+    function b2DelCRow(i) {
+      if (b2CRows.length <= 1) return;
+      b2CRows.splice(i, 1);
+      b2RenderCRowsInput();
+      b2UpdatePercC();
+    }
+    function b2RenderCRowsInput() {
+      const tb = document.getElementById('b2cInputRows');
+      if (!tb) return;
+      tb.innerHTML = b2CRows.map((r, i) => `
+        <tr>
+          <td class="py-1 px-2 text-center text-slate-500 num">${i + 1}</td>
+          <td class="py-1 px-1"><input type="number" step="0.5" value="${r.W}" oninput="b2CRows[${i}].W=parseFloat(this.value)||0;b2UpdatePercC()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-1"><input type="number" step="0.01" value="${r.de}" oninput="b2CRows[${i}].de=parseFloat(this.value)||0;b2UpdatePercC()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-2 text-center"><button type="button" onclick="b2DelCRow(${i})" class="text-rose-600 font-bold cursor-pointer">×</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function b2EvalSimpleBeam(x, side, L, q, loads) {
+      let PA = q * L / 2, PB = q * L / 2;
+      loads.forEach(ld => {
+        PB += ld.W * ld.x / L;
+        PA += ld.W * (L - ld.x) / L;
+      });
+      let sf = PA - q * x;
+      let bm = PA * x - 0.5 * q * x * x;
+      loads.forEach(ld => {
+        if (ld.x < x - EPS || (Math.abs(ld.x - x) < EPS && side === 'right')) {
+          sf -= ld.W;
+          bm -= ld.W * (x - ld.x);
+        }
+      });
+      return { PA, PB, sf: clampZero(sf), bm: clampZero(bm) };
+    }
+
+    function b2FindMmax(L, q, loads) {
+      const cands = [0, L, ...loads.map(l => l.x)];
+      // Check SF = 0 inside each interval
+      const sorted = [...new Set([0, ...loads.map(l => l.x), L])].sort((a, b) => a - b);
+      if (q > EPS) {
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const xL = sorted[i], xR = sorted[i + 1];
+          const sfL = b2EvalSimpleBeam(xL, 'right', L, q, loads).sf;
+          const xZero = xL + sfL / q;
+          if (xZero > xL + EPS && xZero < xR - EPS) cands.push(xZero);
+        }
+      }
+      let bestX = 0, bestBM = -Infinity;
+      cands.forEach(xx => {
+        const bm = b2EvalSimpleBeam(xx, 'right', L, q, loads).bm;
+        if (bm > bestBM) { bestBM = bm; bestX = xx; }
+      });
+      return { x: bestX, bm: clampZero(bestBM) };
+    }
+
+    function b2DrawSchema(canvas, L, q, loads, PA, PB) {
+      const sc = setupCanvas(canvas, 135);
+      if (!sc) return;
+      const { ctx, cw } = sc;
+      const padL = 62, padR = 36;
+      const sx = (cw - padL - padR) / L;
+      const toX = x => padL + x * sx;
+      const by = 82;
+
+      if (q > 0) {
+        ctx.fillStyle = 'rgba(59,130,246,0.14)';
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.2;
+        ctx.fillRect(toX(0), by - 16, toX(L) - toX(0), 14);
+        ctx.strokeRect(toX(0), by - 16, toX(L) - toX(0), 14);
+        ctx.font = '700 9.5px Inter, sans-serif'; ctx.fillStyle = '#1d4ed8'; ctx.textAlign = 'center';
+        ctx.fillText(`q = ${fmtClean(q, 3)} kg/cm`, (toX(0) + toX(L)) / 2, by - 20);
+      }
+
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(toX(0), by); ctx.lineTo(toX(L), by); ctx.stroke();
+
+      // Supports A & B
+      const drawSup = (px, roller, lbl, val) => {
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px, by + 2); ctx.lineTo(px - 8, by + 16); ctx.lineTo(px + 8, by + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (roller) {
+          ctx.beginPath(); ctx.arc(px - 3.5, by + 19, 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px + 3.5, by + 19, 2, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${lbl} (${fmtID(val, 2)})`, px, by + 35);
+      };
+      drawSup(toX(0), false, 'A', PA);
+      drawSup(toX(L), true, 'B', PB);
+
+      loads.forEach((ld, i) => {
+        const lx = toX(ld.x);
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(lx, by - 50); ctx.lineTo(lx, by - 4); ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.moveTo(lx, by - 1); ctx.lineTo(lx - 4, by - 9); ctx.lineTo(lx + 4, by - 9); ctx.closePath(); ctx.fill();
+        drawPill(ctx, `W${loads.length > 1 ? i + 1 : ''}=${fmtClean(ld.W)}kg @ ${fmtClean(ld.x)}`, lx, by - 58, '#b91c1c');
+      });
+    }
+
+    function b2RenderPlots(schemaId, sfdId, bmdId, L, q, loads, titlePrefix) {
+      const r0 = b2EvalSimpleBeam(0, 'right', L, q, loads);
+      b2DrawSchema(document.getElementById(schemaId), L, q, loads, r0.PA, r0.PB);
+      const mmax = b2FindMmax(L, q, loads);
+      const crit = [...new Set([0, L, mmax.x, ...loads.map(l => l.x)])].sort((a, b) => a - b);
+      const N = 120;
+      const xs = [...new Set([...crit, ...Array.from({ length: N + 1 }, (_, i) => (i / N) * L)])].sort((a, b) => a - b);
+      const sfPts = [], bmPts = [];
+      xs.forEach(xx => {
+        const isLd = loads.some(l => Math.abs(l.x - xx) < EPS);
+        if (isLd) {
+          sfPts.push({ x: xx, v: b2EvalSimpleBeam(xx, 'left', L, q, loads).sf });
+          sfPts.push({ x: xx, v: b2EvalSimpleBeam(xx, 'right', L, q, loads).sf });
+        } else {
+          sfPts.push({ x: xx, v: b2EvalSimpleBeam(xx, 'right', L, q, loads).sf });
+        }
+        bmPts.push({ x: xx, v: b2EvalSimpleBeam(xx, 'right', L, q, loads).bm });
+      });
+
+      const guides = loads.map(l => ({ x: l.x, color: '#fca5a5' }));
+      drawDiagram1D(document.getElementById(sfdId), 145, 0, L, sfPts, {
+        title: `SFD ${titlePrefix} (kgf) — (+) di atas`,
+        color: '#2563eb', invertY: false, guides,
+        labels: [{ x: 0, v: r0.PA }, { x: L, v: -r0.PB }],
+        onHover: (e, xv) => {
+          const v = b2EvalSimpleBeam(xv, 'right', L, q, loads);
+          tt.show(e, `x = ${fmtID(xv, 1)} cm`, `<div class="text-blue-300">SF = ${fmtID(v.sf, 3)} kgf</div><div class="text-violet-300">BM = ${fmtID(v.bm, 3)} kgf·cm</div>`);
+        }
+      });
+      drawDiagram1D(document.getElementById(bmdId), 150, 0, L, bmPts, {
+        title: `BMD ${titlePrefix} (kgf·cm) — (–) di atas, (+) di bawah`,
+        color: '#7c3aed', invertY: true, guides: [...guides, { x: mmax.x, color: '#c4b5fd' }],
+        labels: [{ x: mmax.x, v: mmax.bm }],
+        onHover: (e, xv) => {
+          const v = b2EvalSimpleBeam(xv, 'right', L, q, loads);
+          tt.show(e, `x = ${fmtID(xv, 1)} cm`, `<div class="text-blue-300">SF = ${fmtID(v.sf, 3)} kgf</div><div class="text-violet-300 font-bold">BM = ${fmtID(v.bm, 3)} kgf·cm</div>`);
+        }
+      });
+    }
+
+    function b2BuildPointsList(g, loads, mmax) {
+      const map = new Map();
+      const add = (x, lbl) => {
+        const key = Math.round(x * 100);
+        if (map.has(key)) map.get(key).lbl += ' / ' + lbl;
+        else map.set(key, { x, lbl });
+      };
+      add(0, 'A');
+      g.pts.forEach(pt => add(pt.x, pt.lbl));
+      loads.forEach((ld, i) => add(ld.x, loads.length > 1 ? `W${i + 1}` : 'W'));
+      add(mmax.x, 'M_max');
+      add(g.L, 'B');
+      return [...map.values()].sort((a, b) => a.x - b.x);
+    }
+
+    function b2UpdateMerata() {
+      const g = b2GetGlobal();
+      const PA = g.q * g.L / 2, PB = PA, Mmax = g.q * g.L * g.L / 8;
+      document.getElementById('b2MerataKPI').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">Reaksi P<sub>A</sub> = P<sub>B</sub></div><div class="text-xl font-extrabold num text-blue-700 mt-1">${fmtID(PA, 3)} kgf</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">Momen Maksimum (x=${fmtClean(g.L / 2)} cm)</div><div class="text-xl font-extrabold num text-violet-700 mt-1">${fmtID(Mmax, 3)} kgf·cm</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">Beban Total Q = q·L</div><div class="text-xl font-extrabold num text-slate-900 mt-1">${fmtID(g.q * g.L, 3)} kgf</div></div>
+      `;
+      b2RenderPlots('b2_m_schema', 'b2_m_sfd', 'b2_m_bmd', g.L, g.q, [], 'Beban Merata');
+      const pts = b2BuildPointsList(g, [], { x: g.L / 2, bm: Mmax });
+      document.getElementById('b2MerataTables').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">Tabel SF &amp; BM Beban Merata</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-4 text-left">Titik</th><th class="py-2 px-4">x (cm)</th><th class="py-2 px-4">SF (kgf)</th><th class="py-2 px-4">BM (kgf·cm)</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">${pts.map(pt => {
+              const v = b2EvalSimpleBeam(pt.x, 'right', g.L, g.q, []);
+              return `<tr><td class="py-1.5 px-4 text-left font-sans font-semibold">${pt.lbl}</td><td class="py-1.5 px-4">${fmtClean(pt.x)}</td><td class="py-1.5 px-4 text-blue-800 font-semibold">${fmtID(v.sf, 3)}</td><td class="py-1.5 px-4 text-violet-800 font-semibold">${fmtID(v.bm, 3)}</td></tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function b2UpdatePercAB(isB) {
+      const g = b2GetGlobal();
+      const errEl = document.getElementById(isB ? 'b2BErr' : 'b2AErr');
+      let loads = [], PAe = 0, PBe = 0;
+      if (!isB) {
+        const W = numVal('b2a_W', 15), x = numVal('b2a_x', 200);
+        PAe = numVal('b2a_PAe', 6.5); PBe = numVal('b2a_PBe', 8.2);
+        if (x <= 0 || x >= g.L) { errEl.textContent = `Posisi x harus memenuhi 0 < x < ${g.L} cm.`; errEl.classList.remove('hidden'); return; }
+        loads = [{ W, x }];
+      } else {
+        const W1 = numVal('b2b_W1', 5), x1 = numVal('b2b_x1', 150), W2 = numVal('b2b_W2', 10), x2 = numVal('b2b_x2', 230);
+        PAe = numVal('b2b_PAe', 6.3); PBe = numVal('b2b_PBe', 8.3);
+        if (x1 <= 0 || x1 >= g.L || x2 <= 0 || x2 >= g.L || Math.abs(x1 - x2) < EPS) {
+          errEl.textContent = `Posisi x₁, x₂ harus di dalam 0 < x < ${g.L} cm dan x₁ ≠ x₂.`; errEl.classList.remove('hidden'); return;
+        }
+        loads = [{ W: W1, x: x1 }, { W: W2, x: x2 }].sort((a, b) => a.x - b.x);
+      }
+      errEl.classList.add('hidden');
+
+      const tp = b2EvalSimpleBeam(0, 'right', g.L, 0, loads);
+      const sup = b2EvalSimpleBeam(0, 'right', g.L, g.q, loads);
+      const errA = calcErrorInfo(tp.PA, PAe), errB = calcErrorInfo(tp.PB, PBe);
+      const mmaxSup = b2FindMmax(g.L, g.q, loads);
+      const mmaxTp = b2FindMmax(g.L, 0, loads);
+
+      document.getElementById(isB ? 'b2BKPI' : 'b2AKPI').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start"><span class="text-[11px] font-semibold text-slate-500 uppercase">P<sub>A</sub> Terpusat</span>${errPill(errA)}</div>
+          <div class="text-xl font-extrabold num text-blue-700 mt-1">${fmtID(tp.PA, 3)} kgf</div>
+          <div class="text-[11px] text-slate-500 num">Eksp: ${fmtID(PAe, 2)} | Sup: ${fmtID(sup.PA, 3)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start"><span class="text-[11px] font-semibold text-slate-500 uppercase">P<sub>B</sub> Terpusat</span>${errPill(errB)}</div>
+          <div class="text-xl font-extrabold num text-emerald-700 mt-1">${fmtID(tp.PB, 3)} kgf</div>
+          <div class="text-[11px] text-slate-500 num">Eksp: ${fmtID(PBe, 2)} | Sup: ${fmtID(sup.PB, 3)}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">M<sub>max</sub> Terpusat</div>
+          <div class="text-xl font-extrabold num text-slate-900 mt-1">${fmtID(mmaxTp.bm, 2)}</div>
+          <div class="text-[11px] text-slate-500 num">kgf·cm di x = ${fmtClean(mmaxTp.x)} cm</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">M<sub>max</sub> Superposisi</div>
+          <div class="text-xl font-extrabold num text-violet-700 mt-1">${fmtID(mmaxSup.bm, 2)}</div>
+          <div class="text-[11px] text-slate-500 num">kgf·cm di x = ${fmtClean(mmaxSup.x)} cm</div>
+        </div>
+      `;
+
+      const mode = isB ? b2BMode : b2AMode;
+      const qPlot = mode === 'superposisi' ? g.q : 0;
+      const pfx = isB ? (mode === 'superposisi' ? 'Superposisi B' : 'Terpusat B') : (mode === 'superposisi' ? 'Superposisi A' : 'Terpusat A');
+      b2RenderPlots(isB ? 'b2_b_schema' : 'b2_a_schema', isB ? 'b2_b_sfd' : 'b2_a_sfd', isB ? 'b2_b_bmd' : 'b2_a_bmd', g.L, qPlot, loads, pfx);
+
+      const pts = b2BuildPointsList(g, loads, mmaxSup);
+      document.getElementById(isB ? 'b2BTables' : 'b2ATables').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">1. Reaksi Peletakan &amp; Verifikasi Error (Terhadap Beban Terpusat)</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-4 text-left">Tumpuan</th><th class="py-2 px-3">Terpusat (kgf)</th><th class="py-2 px-3">Merata (kgf)</th><th class="py-2 px-3">Superposisi (kgf)</th><th class="py-2 px-3">Eksperimen (kg)</th><th class="py-2 px-3 text-center">Error (%)</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">
+              <tr><td class="py-2 px-4 text-left font-sans font-bold">P<sub>A</sub></td><td class="py-2 px-3 font-semibold text-blue-800">${fmtID(tp.PA, 3)}</td><td class="py-2 px-3">${fmtID(g.q * g.L / 2, 3)}</td><td class="py-2 px-3 font-bold">${fmtID(sup.PA, 3)}</td><td class="py-2 px-3">${fmtID(PAe, 2)}</td><td class="py-2 px-3 text-center">${errPill(errA)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-bold">P<sub>B</sub></td><td class="py-2 px-3 font-semibold text-emerald-800">${fmtID(tp.PB, 3)}</td><td class="py-2 px-3">${fmtID(g.q * g.L / 2, 3)}</td><td class="py-2 px-3 font-bold">${fmtID(sup.PB, 3)}</td><td class="py-2 px-3">${fmtID(PBe, 2)}</td><td class="py-2 px-3 text-center">${errPill(errB)}</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">2. Gaya Geser (SF) &amp; Momen Lentur (BM) Tiap Titik Tinjau</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3 text-left">Titik</th><th class="py-2 px-3">x (cm)</th><th class="py-2 px-3">SF Terpusat</th><th class="py-2 px-3">SF Superposisi</th><th class="py-2 px-3">BM Terpusat</th><th class="py-2 px-3">BM Superposisi</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">${pts.map(pt => {
+              const isLd = loads.some(l => Math.abs(l.x - pt.x) < EPS);
+              if (isLd) {
+                const tL = b2EvalSimpleBeam(pt.x, 'left', g.L, 0, loads), tR = b2EvalSimpleBeam(pt.x, 'right', g.L, 0, loads);
+                const sL = b2EvalSimpleBeam(pt.x, 'left', g.L, g.q, loads), sR = b2EvalSimpleBeam(pt.x, 'right', g.L, g.q, loads);
+                return `
+                  <tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.lbl} (kiri)</td><td class="py-1.5 px-3">${fmtClean(pt.x)}</td><td class="py-1.5 px-3">${fmtID(tL.sf, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(sL.sf, 3)}</td><td class="py-1.5 px-3">${fmtID(tL.bm, 3)}</td><td class="py-1.5 px-3 font-bold text-violet-800">${fmtID(sL.bm, 3)}</td></tr>
+                  <tr class="bg-slate-50/70"><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.lbl} (kanan)</td><td class="py-1.5 px-3">${fmtClean(pt.x)}</td><td class="py-1.5 px-3">${fmtID(tR.sf, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(sR.sf, 3)}</td><td class="py-1.5 px-3">${fmtID(tR.bm, 3)}</td><td class="py-1.5 px-3 font-bold text-violet-800">${fmtID(sR.bm, 3)}</td></tr>`;
+              }
+              const tV = b2EvalSimpleBeam(pt.x, 'right', g.L, 0, loads), sV = b2EvalSimpleBeam(pt.x, 'right', g.L, g.q, loads);
+              return `<tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.lbl}</td><td class="py-1.5 px-3">${fmtClean(pt.x)}</td><td class="py-1.5 px-3">${fmtID(tV.sf, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(sV.sf, 3)}</td><td class="py-1.5 px-3">${fmtID(tV.bm, 3)}</td><td class="py-1.5 px-3 font-bold text-violet-800">${fmtID(sV.bm, 3)}</td></tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function b2UpdatePercC() {
+      const g = b2GetGlobal();
+      const E = Math.max(1, numVal('b2c_E', 20000));
+      const b = Math.max(2, numVal('b2c_b', 47));
+      const hSec = Math.max(2, numVal('b2c_h', 47));
+      const t = Math.max(0.1, numVal('b2c_t', 2));
+      const xCm = Math.max(1, Math.min(g.L / 2, numVal('b2c_x', 90)));
+      const bi = Math.max(0, b - 2 * t), hi = Math.max(0, hSec - 2 * t);
+      const I = (b * Math.pow(hSec, 3) - bi * Math.pow(hi, 3)) / 12;
+      document.getElementById('b2c_Ival').textContent = fmtID(I, 0);
+
+      const Lmm = g.L * 10, xmm = xCm * 10;
+      const rows = b2CRows.map((r, idx) => {
+        const dt = (1 / 24) * (r.W * xmm * (3 * Lmm * Lmm - 4 * xmm * xmm)) / (E * I);
+        const err = calcErrorInfo(dt, r.de);
+        return { no: idx + 1, W: r.W, de: r.de, dt, err };
+      });
+
+      document.getElementById('b2cTableWrap').innerHTML = `
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">Perbandingan Defleksi Teori vs Eksperimen (Nilai Mentah)</div>
+        <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+          <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3 text-center">No</th><th class="py-2 px-3">W (kg)</th><th class="py-2 px-3">Δ<sub>teori</sub> (mm)</th><th class="py-2 px-3">Δ<sub>eksp</sub> (mm)</th><th class="py-2 px-3">Selisih (mm)</th><th class="py-2 px-3 text-center">Error (%)</th></tr></thead>
+          <tbody class="divide-y divide-slate-100 num">${rows.map(r => `
+            <tr>
+              <td class="py-2 px-3 text-center text-slate-500">${r.no}</td>
+              <td class="py-2 px-3 font-bold text-slate-900">${fmtClean(r.W)}</td>
+              <td class="py-2 px-3 font-semibold text-blue-800">${fmtID(r.dt, 3)}</td>
+              <td class="py-2 px-3 font-semibold text-orange-700">${fmtID(r.de, 2)}</td>
+              <td class="py-2 px-3">${fmtID(r.err.diff, 3)}</td>
+              <td class="py-2 px-3 text-center">${errPill(r.err)}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>
+      `;
+
+      // Chart Δ vs W
+      const canvas = document.getElementById('b2_c_chart');
+      const sc = setupCanvas(canvas, 230);
+      if (!sc) return;
+      const { ctx, cw, ch } = sc;
+      const padL = 46, padR = 20, padT = 20, padB = 34;
+      const maxW = Math.max(10, ...rows.map(r => r.W)) * 1.1;
+      const maxD = Math.max(5, ...rows.map(r => Math.max(r.dt, r.de))) * 1.15;
+      const toX = wv => padL + (wv / maxW) * (cw - padL - padR);
+      const toY = dv => ch - padB - (dv / maxD) * (ch - padT - padB);
+
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (i / 4) * (ch - padT - padB);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(cw - padR, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '600 9.5px "JetBrains Mono", monospace'; ctx.textAlign = 'right';
+        ctx.fillText(fmtID(maxD * (1 - i / 4), 1), padL - 6, y + 3);
+      }
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, ch - padB); ctx.lineTo(cw - padR, ch - padB); ctx.stroke();
+
+      const sorted = [...rows].sort((a, b) => a.W - b.W);
+      const plotSeries = (key, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        sorted.forEach(r => ctx.lineTo(toX(r.W), toY(r[key])));
+        ctx.stroke();
+        sorted.forEach(r => {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(toX(r.W), toY(r[key]), 4, 0, Math.PI * 2); ctx.fill();
+        });
+      };
+      plotSeries('dt', '#2563eb');
+      plotSeries('de', '#f97316');
+
+      ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#475569';
+      ctx.fillText('Beban W (kg)', (padL + cw - padR) / 2, ch - 8);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#2563eb'; ctx.fillText('● Teori', padL + 8, 12);
+      ctx.fillStyle = '#f97316'; ctx.fillText('● Eksperimen', padL + 66, 12);
+    }
+
+    function b2Update() {
+      const g = b2GetGlobal();
+      document.getElementById('b2PrintMeta').textContent = `L = ${fmtClean(g.L)} cm | q = ${fmtClean(g.q, 3)} kg/cm`;
+      if (b2Sub === 'merata') b2UpdateMerata();
+      else if (b2Sub === 'percA') b2UpdatePercAB(false);
+      else if (b2Sub === 'percB') b2UpdatePercAB(true);
+      else b2UpdatePercC();
+    }
+
+    // =========================================================================
+    // BAB 3: BALOK GERBER
+    // =========================================================================
+    const B3_PRESETS_A = [
+      { W: 10, x: 96, PAe: 7, PBe: 3, PCe: 0, PDe: 0 },
+      { W: 10, x: 190, PAe: 3.8, PBe: 6.2, PCe: 0, PDe: 0 },
+      { W: 15, x: 340, PAe: -1.8, PBe: 16.8, PCe: 0, PDe: 0 },
+      { W: 10, x: 460, PAe: -1.3, PBe: 6.5, PCe: 4, PDe: 4 },
+      { W: 15, x: 500, PAe: -1, PBe: 5.4, PCe: 4, PDe: 10.4 }
+    ];
+    const B3_PRESETS_B = [
+      { W1: 10, x1: 70, W2: 5, x2: 200, PAe: 9.6, PBe: 5.4, PCe: 0, PDe: 0 },
+      { W1: 10, x1: 100, W2: 5, x2: 330, PAe: 6.2, PBe: 8.6, PCe: 0, PDe: 0 },
+      { W1: 10, x1: 50, W2: 10, x2: 330, PAe: 7.4, PBe: 12.3, PCe: 0, PDe: 0 },
+      { W1: 5, x1: 340, W2: 10, x2: 420, PAe: -2.5, PBe: 15.2, PCe: 7, PDe: 2.2 },
+      { W1: 5, x1: 440, W2: 10, x2: 480, PAe: -1.9, PBe: 9.2, PCe: 6, PDe: 7.4 }
+    ];
+
+    function b3GetGeom() {
+      const L1 = Math.max(10, numVal('b3_L1', 300));
+      const L2 = Math.max(10, numVal('b3_L2', 80));
+      const L3 = Math.max(10, numVal('b3_L3', 170));
+      return { L1, L2, L3, xC: L1 + L2, Ltot: L1 + L2 + L3 };
+    }
+    function b3ResetGeom() {
+      document.getElementById('b3_L1').value = 300;
+      document.getElementById('b3_L2').value = 80;
+      document.getElementById('b3_L3').value = 170;
+      b3Update();
+    }
+    function b3LoadPresetA(i) {
+      const p = B3_PRESETS_A[i];
+      document.getElementById('b3a_W').value = p.W;
+      document.getElementById('b3a_x').value = p.x;
+      document.getElementById('b3a_PAe').value = p.PAe;
+      document.getElementById('b3a_PBe').value = p.PBe;
+      document.getElementById('b3a_PCe').value = p.PCe;
+      document.getElementById('b3a_PDe').value = p.PDe;
+      b3Update();
+    }
+    function b3LoadPresetB(i) {
+      const p = B3_PRESETS_B[i];
+      document.getElementById('b3b_W1').value = p.W1;
+      document.getElementById('b3b_x1').value = p.x1;
+      document.getElementById('b3b_W2').value = p.W2;
+      document.getElementById('b3b_x2').value = p.x2;
+      document.getElementById('b3b_PAe').value = p.PAe;
+      document.getElementById('b3b_PBe').value = p.PBe;
+      document.getElementById('b3b_PCe').value = p.PCe;
+      document.getElementById('b3b_PDe').value = p.PDe;
+      b3Update();
+    }
+
+    function b3SolveGerber(loads, g) {
+      let PC = 0, PD = 0, sumWInduk = 0, sumMIndukA = 0;
+      loads.forEach(ld => {
+        if (ld.x >= g.xC - EPS) {
+          PD += ld.W * (ld.x - g.xC) / g.L3;
+          PC += ld.W * (g.Ltot - ld.x) / g.L3;
+        } else {
+          sumWInduk += ld.W;
+          sumMIndukA += ld.W * ld.x;
+        }
+      });
+      const PB = (PC * g.xC + sumMIndukA) / g.L1;
+      const PA = PC + sumWInduk - PB;
+      return { PA: clampZero(PA), PB: clampZero(PB), PC: clampZero(PC), PD: clampZero(PD) };
+    }
+
+    function b3EvalInternal(x, side, loads, r, g) {
+      let sf = 0, bm = 0;
+      if (x > EPS || (Math.abs(x) < EPS && side === 'right')) { sf += r.PA; bm += r.PA * x; }
+      if (x > g.L1 + EPS || (Math.abs(x - g.L1) < EPS && side === 'right')) { sf += r.PB; bm += r.PB * (x - g.L1); }
+      if (Math.abs(x - g.Ltot) < EPS && side === 'right') { sf += r.PD; }
+      loads.forEach(ld => {
+        if (ld.x < x - EPS || (Math.abs(ld.x - x) < EPS && side === 'right')) {
+          sf -= ld.W;
+          bm -= ld.W * (x - ld.x);
+        }
+      });
+      return { sf: clampZero(sf), bm: clampZero(bm) };
+    }
+
+    function b3DrawSchema(canvas, g, loads, r) {
+      const sc = setupCanvas(canvas, 145);
+      if (!sc) return;
+      const { ctx, cw } = sc;
+      const padL = 62, padR = 36;
+      const sx = (cw - padL - padR) / g.Ltot;
+      const toX = x => padL + x * sx;
+      const by = 82;
+
+      ctx.fillStyle = '#eff6ff'; ctx.fillRect(toX(0), by - 9, toX(g.xC) - toX(0), 18);
+      ctx.fillStyle = '#f0fdf4'; ctx.fillRect(toX(g.xC), by - 9, toX(g.Ltot) - toX(g.xC), 18);
+
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(toX(0), by); ctx.lineTo(toX(g.Ltot), by); ctx.stroke();
+
+      const drawSup = (px, roller, lbl, val) => {
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px, by + 2); ctx.lineTo(px - 8, by + 15); ctx.lineTo(px + 8, by + 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (roller) {
+          ctx.beginPath(); ctx.arc(px - 3.5, by + 18, 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px + 3.5, by + 18, 2, 0, Math.PI * 2); ctx.stroke();
+        }
+        // Reaction arrow (flips down if negative)
+        const neg = val < -EPS;
+        ctx.strokeStyle = neg ? '#dc2626' : '#059669'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, by + 22); ctx.lineTo(px, by + 40); ctx.stroke();
+        ctx.fillStyle = neg ? '#dc2626' : '#059669';
+        ctx.beginPath();
+        if (neg) { ctx.moveTo(px, by + 42); ctx.lineTo(px - 4, by + 35); ctx.lineTo(px + 4, by + 35); }
+        else { ctx.moveTo(px, by + 20); ctx.lineTo(px - 4, by + 27); ctx.lineTo(px + 4, by + 27); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${lbl}=${fmtID(val, 2)}`, px, by + 54);
+      };
+      drawSup(toX(0), false, 'PA', r.PA);
+      drawSup(toX(g.L1), true, 'PB', r.PB);
+      drawSup(toX(g.Ltot), true, 'PD', r.PD);
+
+      // Hinge C
+      const cxH = toX(g.xC);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cxH, by, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d97706'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`C (PC=${fmtID(r.PC, 2)})`, cxH, by + 30);
+
+      loads.forEach((ld, i) => {
+        const lx = toX(ld.x);
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(lx, by - 50); ctx.lineTo(lx, by - 4); ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.moveTo(lx, by - 1); ctx.lineTo(lx - 4, by - 9); ctx.lineTo(lx + 4, by - 9); ctx.closePath(); ctx.fill();
+        drawPill(ctx, `${ld.lbl}=${fmtClean(ld.W)}kg @ ${fmtClean(ld.x)}`, lx, by - 58, '#b91c1c');
+      });
+    }
+
+    function b3UpdatePerc(isB) {
+      const g = b3GetGeom();
+      document.getElementById('b3GeomSummary').textContent = `A–B: ${fmtClean(g.L1)} cm | B–C: ${fmtClean(g.L2)} cm | C–D: ${fmtClean(g.L3)} cm | Total: ${fmtClean(g.Ltot)} cm`;
+      document.getElementById('b3PrintMeta').textContent = `L₁=${fmtClean(g.L1)}cm, L₂=${fmtClean(g.L2)}cm, L₃=${fmtClean(g.L3)}cm (Total ${fmtClean(g.Ltot)}cm)`;
+
+      const errEl = document.getElementById(isB ? 'b3BErr' : 'b3AErr');
+      let loads = [], ek = {};
+      if (!isB) {
+        const W = numVal('b3a_W', 10), x = numVal('b3a_x', 460);
+        ek = { PA: numVal('b3a_PAe', -1.3), PB: numVal('b3a_PBe', 6.5), PC: numVal('b3a_PCe', 4), PD: numVal('b3a_PDe', 4) };
+        if (x <= 0 || x >= g.Ltot) { errEl.textContent = `Posisi x harus 0 < x < ${g.Ltot} cm.`; errEl.classList.remove('hidden'); return; }
+        loads = [{ W, x, lbl: 'E' }];
+      } else {
+        const W1 = numVal('b3b_W1', 5), x1 = numVal('b3b_x1', 340), W2 = numVal('b3b_W2', 10), x2 = numVal('b3b_x2', 420);
+        ek = { PA: numVal('b3b_PAe', -2.5), PB: numVal('b3b_PBe', 15.2), PC: numVal('b3b_PCe', 7), PD: numVal('b3b_PDe', 2.2) };
+        if (x1 <= 0 || x1 >= g.Ltot || x2 <= 0 || x2 >= g.Ltot || Math.abs(x1 - x2) < EPS) {
+          errEl.textContent = `Posisi x₁, x₂ harus di dalam 0 < x < ${g.Ltot} cm dan x₁ ≠ x₂.`; errEl.classList.remove('hidden'); return;
+        }
+        loads = [{ W: W1, x: x1, lbl: 'E' }, { W: W2, x: x2, lbl: 'F' }].sort((a, b) => a.x - b.x);
+      }
+      errEl.classList.add('hidden');
+
+      const r = b3SolveGerber(loads, g);
+      const eA = calcErrorInfo(r.PA, ek.PA), eB = calcErrorInfo(r.PB, ek.PB), eC = calcErrorInfo(r.PC, ek.PC), eD = calcErrorInfo(r.PD, ek.PD);
+
+      document.getElementById(isB ? 'b3BKPI' : 'b3AKPI').innerHTML = [
+        { k: 'P_A', t: r.PA, e: ek.PA, err: eA, col: 'text-blue-700' },
+        { k: 'P_B', t: r.PB, e: ek.PB, err: eB, col: 'text-emerald-700' },
+        { k: 'P_C (Sendi)', t: r.PC, e: ek.PC, err: eC, col: 'text-amber-700' },
+        { k: 'P_D', t: r.PD, e: ek.PD, err: eD, col: 'text-violet-700' }
+      ].map(item => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex justify-between items-start"><span class="text-[11px] font-semibold text-slate-500 uppercase">${item.k}</span>${errPill(item.err)}</div>
+          <div class="text-xl font-extrabold num ${item.col} mt-1">${fmtID(item.t, 3)} kgf</div>
+          <div class="text-[11px] text-slate-500 num">Eksperimen: ${fmtID(item.e, 2)} kg</div>
+        </div>
+      `).join('');
+
+      b3DrawSchema(document.getElementById(isB ? 'b3_b_schema' : 'b3_a_schema'), g, loads, r);
+
+      const crit = [...new Set([0, g.L1, g.xC, g.Ltot, ...loads.map(l => l.x)])].sort((a, b) => a - b);
+      const sfPts = [], bmPts = [];
+      crit.forEach(xx => {
+        sfPts.push({ x: xx, v: b3EvalInternal(xx, 'left', loads, r, g).sf });
+        sfPts.push({ x: xx, v: b3EvalInternal(xx, 'right', loads, r, g).sf });
+        bmPts.push({ x: xx, v: b3EvalInternal(xx, 'right', loads, r, g).bm });
+      });
+
+      const guides = [{ x: g.L1 }, { x: g.xC, color: '#fbbf24' }, ...loads.map(l => ({ x: l.x, color: '#fca5a5' }))];
+      drawDiagram1D(document.getElementById(isB ? 'b3_b_sfd' : 'b3_a_sfd'), 145, 0, g.Ltot, sfPts, {
+        title: `SFD Balok Gerber Percobaan ${isB ? 'B' : 'A'} (kgf) — (+) di atas`,
+        color: '#2563eb', invertY: false, guides,
+        labels: [{ x: g.L1, v: b3EvalInternal(g.L1, 'right', loads, r, g).sf }, { x: g.Ltot, v: b3EvalInternal(g.Ltot, 'left', loads, r, g).sf }],
+        onHover: (e, xv) => {
+          const v = b3EvalInternal(xv, 'right', loads, r, g);
+          tt.show(e, `x = ${fmtID(xv, 1)} cm`, `<div class="text-blue-300">SF = ${fmtID(v.sf, 3)} kgf</div><div class="text-violet-300">BM = ${fmtID(v.bm, 3)} kgf·cm</div>`);
+        }
+      });
+      drawDiagram1D(document.getElementById(isB ? 'b3_b_bmd' : 'b3_a_bmd'), 150, 0, g.Ltot, bmPts, {
+        title: `BMD Balok Gerber Percobaan ${isB ? 'B' : 'A'} (kgf·cm) — (–) di atas, (+) di bawah`,
+        color: '#7c3aed', invertY: true, guides,
+        labels: bmPts.filter(p => Math.abs(p.v) > 1),
+        onHover: (e, xv) => {
+          const v = b3EvalInternal(xv, 'right', loads, r, g);
+          tt.show(e, `x = ${fmtID(xv, 1)} cm`, `<div class="text-blue-300">SF = ${fmtID(v.sf, 3)} kgf</div><div class="text-violet-300 font-bold">BM = ${fmtID(v.bm, 3)} kgf·cm</div>`);
+        }
+      });
+
+      const namedPts = [
+        { lbl: 'A (Tumpuan)', x: 0 },
+        { lbl: 'B (Tumpuan)', x: g.L1 },
+        { lbl: 'C (Sendi)', x: g.xC },
+        { lbl: 'D (Tumpuan)', x: g.Ltot },
+        ...loads.map(l => ({ lbl: `${l.lbl} (Beban ${fmtClean(l.W)}kg)`, x: l.x }))
+      ].sort((a, b) => a.x - b.x);
+
+      document.getElementById(isB ? 'b3BTables' : 'b3ATables').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">1. Perbandingan Reaksi Teori vs Eksperimen &amp; Error</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-4 text-left">Reaksi</th><th class="py-2 px-4">Teori (kgf)</th><th class="py-2 px-4">Eksperimen (kg)</th><th class="py-2 px-4">Selisih |ΔP|</th><th class="py-2 px-4 text-center">Error (%)</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">
+              <tr><td class="py-2 px-4 text-left font-sans font-bold">P<sub>A</sub></td><td class="py-2 px-4 font-semibold text-blue-800">${fmtID(r.PA, 3)}</td><td class="py-2 px-4">${fmtID(ek.PA, 2)}</td><td class="py-2 px-4">${fmtID(eA.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(eA)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-bold">P<sub>B</sub></td><td class="py-2 px-4 font-semibold text-emerald-800">${fmtID(r.PB, 3)}</td><td class="py-2 px-4">${fmtID(ek.PB, 2)}</td><td class="py-2 px-4">${fmtID(eB.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(eB)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-bold">P<sub>C</sub> (Sendi)</td><td class="py-2 px-4 font-semibold text-amber-800">${fmtID(r.PC, 3)}</td><td class="py-2 px-4">${fmtID(ek.PC, 2)}</td><td class="py-2 px-4">${fmtID(eC.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(eC)}</td></tr>
+              <tr><td class="py-2 px-4 text-left font-sans font-bold">P<sub>D</sub></td><td class="py-2 px-4 font-semibold text-violet-800">${fmtID(r.PD, 3)}</td><td class="py-2 px-4">${fmtID(ek.PD, 2)}</td><td class="py-2 px-4">${fmtID(eD.diff, 3)}</td><td class="py-2 px-4 text-center">${errPill(eD)}</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">2. Gaya Geser / SF (kgf)</div>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+              <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3 text-left">Titik (x)</th><th class="py-2 px-3">SF Kiri</th><th class="py-2 px-3">SF Kanan</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 num">${namedPts.map(pt => {
+                const vL = b3EvalInternal(pt.x, 'left', loads, r, g).sf;
+                const vR = b3EvalInternal(pt.x, 'right', loads, r, g).sf;
+                return `<tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.lbl} (${fmtClean(pt.x)})</td><td class="py-1.5 px-3">${fmtID(vL, 3)}</td><td class="py-1.5 px-3 font-bold text-blue-800">${fmtID(vR, 3)}</td></tr>`;
+              }).join('')}</tbody>
+            </table></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">3. Momen Lentur / BM (kgf·cm)</div>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+              <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3 text-left">Titik</th><th class="py-2 px-3">x (cm)</th><th class="py-2 px-3">BM (kgf·cm)</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 num">${namedPts.map(pt => {
+                const bm = b3EvalInternal(pt.x, 'right', loads, r, g).bm;
+                return `<tr><td class="py-1.5 px-3 text-left font-sans font-semibold">${pt.lbl}</td><td class="py-1.5 px-3">${fmtClean(pt.x)}</td><td class="py-1.5 px-3 font-bold text-violet-800">${fmtID(bm, 3)}</td></tr>`;
+              }).join('')}</tbody>
+            </table></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function b3Update() {
+      if (b3Sub === 'percA') b3UpdatePerc(false);
+      else b3UpdatePerc(true);
+    }
+
+    // =========================================================================
+    // BAB 4: GARIS PENGARUH PADA BALOK GERBER
+    // =========================================================================
+    const B4_DEFAULT_DATA = [
+      { x: 0, PA: 10, PB: 0, PC: 0, PD: 0 },
+      { x: 70, PA: 7, PB: 2.2, PC: 0, PD: 0 },
+      { x: 150, PA: 4.9, PB: 4.85, PC: 0, PD: 0 },
+      { x: 220, PA: 2.1, PB: 7, PC: 0, PD: 0 },
+      { x: 300, PA: 0, PB: 9.7, PC: 0, PD: 0 },
+      { x: 340, PA: -1.4, PB: 11.1, PC: 0, PD: 0 },
+      { x: 380, PA: -2.5, PB: 12.4, PC: 8, PD: 0 },
+      { x: 430, PA: -1.9, PB: 8.7, PC: 6, PD: 2.8 },
+      { x: 500, PA: -0.9, PB: 3.65, PC: 2, PD: 6.9 },
+      { x: 550, PA: -0.1, PB: 0, PC: 0, PD: 9.85 }
+    ];
+    let b4Rows = B4_DEFAULT_DATA.map(r => ({ ...r }));
+    let b4Sections = [{ s: 220, side: 'right' }, { s: 430, side: 'right' }];
+    let b4ActiveSecIdx = 0;
+
+    function b4GetGeom() {
+      const W = numVal('b4_W', 10);
+      const L1 = Math.max(10, numVal('b4_L1', 300));
+      const L2 = Math.max(10, numVal('b4_L2', 80));
+      const L3 = Math.max(10, numVal('b4_L3', 170));
+      return { W, L1, L2, L3, xC: L1 + L2, Ltot: L1 + L2 + L3 };
+    }
+    function b4ResetGeom() {
+      document.getElementById('b4_L1').value = 300;
+      document.getElementById('b4_L2').value = 80;
+      document.getElementById('b4_L3').value = 170;
+      b4Update();
+    }
+    function b4ResetData() {
+      b4Rows = B4_DEFAULT_DATA.map(r => ({ ...r }));
+      b4RenderInputRows();
+      b4UpdateReaksi();
+    }
+    function b4AddRow() {
+      const g = b4GetGeom();
+      const nextX = b4Rows.length ? Math.min(g.Ltot, b4Rows[b4Rows.length - 1].x + 20) : 0;
+      b4Rows.push({ x: nextX, PA: 0, PB: 0, PC: 0, PD: 0 });
+      b4RenderInputRows();
+      b4UpdateReaksi();
+    }
+    function b4DelRow(i) {
+      if (b4Rows.length <= 1) return;
+      b4Rows.splice(i, 1);
+      b4RenderInputRows();
+      b4UpdateReaksi();
+    }
+    function b4SortRows() {
+      b4Rows.sort((a, b) => a.x - b.x);
+      b4RenderInputRows();
+      b4UpdateReaksi();
+    }
+    function b4RenderInputRows() {
+      const tb = document.getElementById('b4InputRows');
+      if (!tb) return;
+      tb.innerHTML = b4Rows.map((r, i) => `
+        <tr>
+          <td class="py-1 px-2 text-center text-slate-500 num">${i + 1}</td>
+          <td class="py-1 px-1"><input type="number" step="1" value="${r.x}" oninput="b4Rows[${i}].x=parseFloat(this.value)||0;b4UpdateReaksi()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-1"><input type="number" step="0.05" value="${r.PA}" oninput="b4Rows[${i}].PA=parseFloat(this.value)||0;b4UpdateReaksi()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-1"><input type="number" step="0.05" value="${r.PB}" oninput="b4Rows[${i}].PB=parseFloat(this.value)||0;b4UpdateReaksi()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-1"><input type="number" step="0.05" value="${r.PC}" oninput="b4Rows[${i}].PC=parseFloat(this.value)||0;b4UpdateReaksi()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-1"><input type="number" step="0.05" value="${r.PD}" oninput="b4Rows[${i}].PD=parseFloat(this.value)||0;b4UpdateReaksi()" class="w-full px-2 py-1 text-xs num border border-slate-300 rounded-md" /></td>
+          <td class="py-1 px-2 text-center"><button type="button" onclick="b4DelRow(${i})" class="text-rose-600 font-bold cursor-pointer">×</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function b4CalcReaksi(xb, g, hingeSide = 'right') {
+      if (xb < g.xC - EPS || (Math.abs(xb - g.xC) < EPS && hingeSide === 'left')) {
+        return { PC: 0, PD: 0, PA: g.W * (g.L1 - xb) / g.L1, PB: g.W * xb / g.L1 };
+      }
+      const d = Math.max(0, xb - g.xC);
+      const PC = g.W * (g.L3 - d) / g.L3;
+      const PD = g.W * d / g.L3;
+      return { PA: -PC * g.L2 / g.L1, PB: PC * g.xC / g.L1, PC, PD };
+    }
+
+    function b4CalcSectionAt(s, secSide, xb, loadSide, g) {
+      const r = b4CalcReaksi(xb, g, 'right');
+      const incPB = (s > g.L1 + EPS) || (Math.abs(s - g.L1) < EPS && secSide === 'right');
+      const incW = (xb < s - EPS) || (Math.abs(xb - s) < EPS && loadSide === 'left');
+      const sf = r.PA + (incPB ? r.PB : 0) - (incW ? g.W : 0);
+      const bm = r.PA * s + (s > g.L1 + EPS ? r.PB * (s - g.L1) : 0) - (xb < s - EPS ? g.W * (s - xb) : 0);
+      return { sf: clampZero(sf), bm: clampZero(bm) };
+    }
+
+    function b4DrawSchema(canvas, g, loadX, secX) {
+      const sc = setupCanvas(canvas, secX !== null ? 135 : 140);
+      if (!sc) return;
+      const { ctx, cw } = sc;
+      const padL = 62, padR = 36;
+      const sx = (cw - padL - padR) / g.Ltot;
+      const toX = x => padL + x * sx;
+      const by = 80;
+
+      ctx.fillStyle = '#eff6ff'; ctx.fillRect(toX(0), by - 9, toX(g.xC) - toX(0), 18);
+      ctx.fillStyle = '#f0fdf4'; ctx.fillRect(toX(g.xC), by - 9, toX(g.Ltot) - toX(g.xC), 18);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(toX(0), by); ctx.lineTo(toX(g.Ltot), by); ctx.stroke();
+
+      const drawSup = (px, roller, lbl) => {
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px, by + 2); ctx.lineTo(px - 8, by + 15); ctx.lineTo(px + 8, by + 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (roller) {
+          ctx.beginPath(); ctx.arc(px - 3.5, by + 18, 2, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px + 3.5, by + 18, 2, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a'; ctx.font = '700 10.5px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(lbl, px, by + 34);
+      };
+      drawSup(toX(0), false, 'A');
+      drawSup(toX(g.L1), true, 'B');
+      drawSup(toX(g.Ltot), true, 'D');
+
+      const cxH = toX(g.xC);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cxH, by, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d97706'; ctx.font = '700 10.5px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('C (Sendi)', cxH, by + 34);
+
+      if (secX !== null) {
+        const px = toX(secX);
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(px, by - 40); ctx.lineTo(px, by + 40); ctx.stroke(); ctx.setLineDash([]);
+        drawPill(ctx, `Potongan s = ${fmtClean(secX)} cm`, px, by - 46, '#b91c1c', 'rgba(254,242,242,0.95)');
+      }
+      if (loadX !== null) {
+        const lx = toX(loadX);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(lx, by - 48); ctx.lineTo(lx, by - 4); ctx.stroke();
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.moveTo(lx, by - 1); ctx.lineTo(lx - 4.5, by - 10); ctx.lineTo(lx + 4.5, by - 10); ctx.closePath(); ctx.fill();
+        drawPill(ctx, `W=${fmtClean(g.W)}kg @ ${fmtClean(loadX)}`, lx, by - 56, '#1d4ed8');
+      }
+    }
+
+    function b4UpdateReaksi() {
+      const g = b4GetGeom();
+      document.getElementById('b4GeomSummary').textContent = `A–B: ${fmtClean(g.L1)} cm | B–C: ${fmtClean(g.L2)} cm | C–D: ${fmtClean(g.L3)} cm | Total: ${fmtClean(g.Ltot)} cm`;
+      document.getElementById('b4PrintMeta').textContent = `W=${fmtClean(g.W)} kg | L₁=${fmtClean(g.L1)}, L₂=${fmtClean(g.L2)}, L₃=${fmtClean(g.L3)} cm`;
+
+      const slider = document.getElementById('b4SimSlider');
+      slider.max = g.Ltot;
+      let simX = Math.min(g.Ltot, parseFloat(slider.value) || 0);
+      slider.value = simX;
+      document.getElementById('b4SliderLabel').textContent = `${fmtClean(simX)} cm`;
+      const simR = b4CalcReaksi(simX, g);
+      document.getElementById('b4SimLiveVals').innerHTML = `
+        <span class="text-blue-700">P<sub>A</sub>=${fmtID(simR.PA, 2)}</span>
+        <span class="text-emerald-700">P<sub>B</sub>=${fmtID(simR.PB, 2)}</span>
+        <span class="text-amber-700">P<sub>C</sub>=${fmtID(simR.PC, 2)}</span>
+        <span class="text-violet-700">P<sub>D</sub>=${fmtID(simR.PD, 2)}</span>
+      `;
+
+      const sorted = [...b4Rows].sort((a, b) => a.x - b.x);
+      const showEksp = document.getElementById('b4ShowEksp').checked;
+      const comp = sorted.map((r, i) => {
+        const th = b4CalcReaksi(r.x, g);
+        return {
+          no: i + 1, x: r.x, e: r, th,
+          eA: calcErrorInfo(th.PA, r.PA), eB: calcErrorInfo(th.PB, r.PB),
+          eC: calcErrorInfo(th.PC, r.PC), eD: calcErrorInfo(th.PD, r.PD)
+        };
+      });
+
+      const avg = k => {
+        const v = comp.map(c => c[k]).filter(o => o.pct !== null).map(o => o.pct);
+        return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+      };
+      document.getElementById('b4ReaksiKPI').innerHTML = [
+        { lbl: 'Avg Error GP P_A', v: avg('eA'), col: 'text-blue-700' },
+        { lbl: 'Avg Error GP P_B', v: avg('eB'), col: 'text-emerald-700' },
+        { lbl: 'Avg Error GP P_C', v: avg('eC'), col: 'text-amber-700' },
+        { lbl: 'Avg Error GP P_D', v: avg('eD'), col: 'text-violet-700' }
+      ].map(k => {
+        const info = calcErrorInfo(100, 100 + k.v);
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">${k.lbl}</div>
+          <div class="text-xl font-extrabold num ${k.col} mt-1">${fmtID(k.v, 2)}%</div>
+          <div class="mt-1">${errPill({ ...info, text: k.v <= 5 ? 'Sangat Baik' : k.v <= 10 ? 'Cukup Baik' : 'Perlu Cek' })}</div>
+        </div>`;
+      }).join('');
+
+      const drawAll = (hoverX = null) => {
+        const ax = hoverX !== null ? hoverX : simX;
+        b4DrawSchema(document.getElementById('b4_schema_reaksi'), g, ax, null);
+        const guides = [{ x: g.L1 }, { x: g.xC, color: '#fbbf24' }];
+        [
+          { id: 'b4_gp_PA', key: 'PA', title: 'GP Reaksi P_A (kgf) — (+) di atas', col: '#2563eb' },
+          { id: 'b4_gp_PB', key: 'PB', title: 'GP Reaksi P_B (kgf) — (+) di atas', col: '#059669' },
+          { id: 'b4_gp_PC', key: 'PC', title: 'GP Reaksi P_C Sendi (kgf) — (+) di atas', col: '#d97706' },
+          { id: 'b4_gp_PD', key: 'PD', title: 'GP Reaksi P_D (kgf) — (+) di atas', col: '#7c3aed' }
+        ].forEach(cfg => {
+          const pts = cfg.key === 'PC'
+            ? [{ x: 0, v: 0 }, { x: g.L1, v: 0 }, { x: g.xC, v: 0 }, { x: g.xC, v: g.W }, { x: g.Ltot, v: 0 }]
+            : [0, g.L1, g.xC, g.Ltot].map(xx => ({ x: xx, v: b4CalcReaksi(xx, g)[cfg.key] }));
+          drawDiagram1D(document.getElementById(cfg.id), 130, 0, g.Ltot, pts, {
+            title: cfg.title, color: cfg.col, invertY: false, guides,
+            labels: pts.filter((p, i) => !(cfg.key === 'PC' && i === 2)),
+            extraPts: showEksp ? sorted.map(r => ({ x: r.x, v: r[cfg.key] })) : null,
+            markerX: ax,
+            onHover: (e, xv) => {
+              const th = b4CalcReaksi(xv, g);
+              tt.show(e, `Beban W @ x = ${fmtID(xv, 1)} cm`, `
+                <div class="text-blue-300">P_A = ${fmtID(th.PA, 3)} kgf</div>
+                <div class="text-emerald-300">P_B = ${fmtID(th.PB, 3)} kgf</div>
+                <div class="text-amber-300">P_C = ${fmtID(th.PC, 3)} kgf</div>
+                <div class="text-violet-300">P_D = ${fmtID(th.PD, 3)} kgf</div>
+              `);
+            }
+          });
+        });
+      };
+      drawAll(null);
+
+      document.getElementById('b4ReaksiTables').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">1. Perbandingan Teori vs Eksperimen &amp; Selisih |ΔP|</div>
+          <div class="overflow-x-auto"><table class="w-full text-[11px] sm:text-xs text-right">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700 text-center">
+              <th class="py-1.5 px-2">x</th>
+              <th class="py-1.5 px-1.5 bg-orange-50/70">PA<sub>e</sub></th><th class="py-1.5 px-1.5 bg-orange-50/70">PB<sub>e</sub></th><th class="py-1.5 px-1.5 bg-orange-50/70">PC<sub>e</sub></th><th class="py-1.5 px-1.5 bg-orange-50/70">PD<sub>e</sub></th>
+              <th class="py-1.5 px-1.5 bg-blue-50/70">PA<sub>t</sub></th><th class="py-1.5 px-1.5 bg-blue-50/70">PB<sub>t</sub></th><th class="py-1.5 px-1.5 bg-blue-50/70">PC<sub>t</sub></th><th class="py-1.5 px-1.5 bg-blue-50/70">PD<sub>t</sub></th>
+              <th class="py-1.5 px-1.5">ΔPA</th><th class="py-1.5 px-1.5">ΔPB</th><th class="py-1.5 px-1.5">ΔPC</th><th class="py-1.5 px-1.5">ΔPD</th>
+            </tr></thead>
+            <tbody class="divide-y divide-slate-100 num">${comp.map(r => `
+              <tr>
+                <td class="py-1.5 px-2 text-center font-bold text-slate-900">${fmtClean(r.x)}</td>
+                <td class="py-1.5 px-1.5">${fmtID(r.e.PA, 2)}</td><td class="py-1.5 px-1.5">${fmtID(r.e.PB, 2)}</td><td class="py-1.5 px-1.5">${fmtID(r.e.PC, 2)}</td><td class="py-1.5 px-1.5">${fmtID(r.e.PD, 2)}</td>
+                <td class="py-1.5 px-1.5 font-semibold text-blue-800">${fmtID(r.th.PA, 3)}</td><td class="py-1.5 px-1.5 font-semibold text-emerald-800">${fmtID(r.th.PB, 3)}</td><td class="py-1.5 px-1.5 font-semibold text-amber-800">${fmtID(r.th.PC, 3)}</td><td class="py-1.5 px-1.5 font-semibold text-violet-800">${fmtID(r.th.PD, 3)}</td>
+                <td class="py-1.5 px-1.5 text-slate-600">${fmtID(r.eA.diff, 3)}</td><td class="py-1.5 px-1.5 text-slate-600">${fmtID(r.eB.diff, 3)}</td><td class="py-1.5 px-1.5 text-slate-600">${fmtID(r.eC.diff, 3)}</td><td class="py-1.5 px-1.5 text-slate-600">${fmtID(r.eD.diff, 3)}</td>
+              </tr>`).join('')}</tbody>
+          </table></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">2. Rekap Persentase Error (%) Tiap Posisi x</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-center">
+            <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-3">No</th><th class="py-2 px-3">x (cm)</th><th class="py-2 px-3">Error P<sub>A</sub></th><th class="py-2 px-3">Error P<sub>B</sub></th><th class="py-2 px-3">Error P<sub>C</sub></th><th class="py-2 px-3">Error P<sub>D</sub></th></tr></thead>
+            <tbody class="divide-y divide-slate-100 num">${comp.map(r => `
+              <tr>
+                <td class="py-1.5 px-3 text-slate-500">${r.no}</td>
+                <td class="py-1.5 px-3 font-bold text-slate-900">${fmtClean(r.x)}</td>
+                <td class="py-1.5 px-3">${errPill(r.eA)}</td><td class="py-1.5 px-3">${errPill(r.eB)}</td><td class="py-1.5 px-3">${errPill(r.eC)}</td><td class="py-1.5 px-3">${errPill(r.eD)}</td>
+              </tr>`).join('')}</tbody>
+          </table></div>
+        </div>
+      `;
+    }
+
+    function b4AddSection() {
+      const g = b4GetGeom();
+      const s = numVal('b4NewSecInput', NaN);
+      const errEl = document.getElementById('b4SecErr');
+      if (Number.isNaN(s) || s <= 0 || s >= g.Ltot) {
+        errEl.textContent = `Titik tinjau s harus memenuhi 0 < s < ${g.Ltot} cm.`;
+        errEl.classList.remove('hidden'); return;
+      }
+      errEl.classList.add('hidden');
+      b4Sections.push({ s, side: 'right' });
+      b4ActiveSecIdx = b4Sections.length - 1;
+      b4UpdateSections();
+    }
+    function b4DelSection(i) {
+      if (b4Sections.length <= 1) return;
+      b4Sections.splice(i, 1);
+      if (b4ActiveSecIdx >= b4Sections.length) b4ActiveSecIdx = b4Sections.length - 1;
+      b4UpdateSections();
+    }
+    function b4SelectSection(i) {
+      b4ActiveSecIdx = i;
+      b4UpdateSections();
+    }
+    function b4SetSecSide(side) {
+      if (b4Sections[b4ActiveSecIdx]) b4Sections[b4ActiveSecIdx].side = side;
+      b4UpdateSections();
+    }
+    function b4ResetSections() {
+      b4Sections = [{ s: 220, side: 'right' }, { s: 430, side: 'right' }];
+      b4ActiveSecIdx = 0;
+      b4UpdateSections();
+    }
+
+    function b4UpdateSections() {
+      const g = b4GetGeom();
+      const sec = b4Sections[b4ActiveSecIdx] || b4Sections[0];
+      const s = sec.s;
+
+      document.getElementById('b4SecPills').innerHTML = b4Sections.map((item, idx) => {
+        const active = idx === b4ActiveSecIdx;
+        return `<div class="inline-flex items-center rounded-full border ${active ? 'bg-blue-700 text-white border-blue-700' : 'bg-slate-100 text-slate-800 border-slate-200'} text-xs font-bold num overflow-hidden">
+          <button type="button" onclick="b4SelectSection(${idx})" class="px-3 py-1 cursor-pointer">s = ${fmtClean(item.s)} cm</button>
+          ${b4Sections.length > 1 ? `<button type="button" onclick="b4DelSection(${idx})" class="pr-2.5 pl-1 py-1 hover:text-rose-300 cursor-pointer">×</button>` : ''}
+        </div>`;
+      }).join('') + (Math.abs(s - g.L1) < EPS ? `
+        <div class="inline-flex items-center gap-1 ml-2 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-xs">
+          <span class="font-semibold text-amber-900">Sisi B:</span>
+          <button type="button" onclick="b4SetSecSide('left')" class="px-2 py-0.5 rounded ${sec.side === 'left' ? 'bg-amber-600 text-white' : 'text-amber-800'} cursor-pointer">B Kiri</button>
+          <button type="button" onclick="b4SetSecSide('right')" class="px-2 py-0.5 rounded ${sec.side === 'right' ? 'bg-amber-600 text-white' : 'text-amber-800'} cursor-pointer">B Kanan</button>
+        </div>
+      ` : '');
+
+      const critXs = [0, g.L1, g.xC, g.Ltot, s];
+      const dataXs = b4Rows.map(r => r.x).filter(x => x >= 0 && x <= g.Ltot);
+      const allXs = [...new Set([...critXs, ...dataXs])].sort((a, b) => a - b);
+
+      let sfMax = { v: -Infinity, x: 0 }, sfMin = { v: Infinity, x: 0 };
+      let bmMax = { v: -Infinity, x: 0 }, bmMin = { v: Infinity, x: 0 };
+      const tblRows = [];
+
+      allXs.forEach(xx => {
+        const isS = Math.abs(xx - s) < EPS;
+        const isCrit = critXs.some(c => Math.abs(c - xx) < EPS);
+        if (isS) {
+          const vL = b4CalcSectionAt(s, sec.side, xx, 'left', g);
+          const vR = b4CalcSectionAt(s, sec.side, xx, 'right', g);
+          tblRows.push({ lbl: `${fmtClean(xx)} (kiri)`, sf: vL.sf, bm: vL.bm, crit: true });
+          tblRows.push({ lbl: `${fmtClean(xx)} (kanan)`, sf: vR.sf, bm: vR.bm, crit: true });
+          [vL, vR].forEach(v => {
+            if (v.sf > sfMax.v) sfMax = { v: v.sf, x: xx };
+            if (v.sf < sfMin.v) sfMin = { v: v.sf, x: xx };
+            if (v.bm > bmMax.v) bmMax = { v: v.bm, x: xx };
+            if (v.bm < bmMin.v) bmMin = { v: v.bm, x: xx };
+          });
+        } else {
+          const v = b4CalcSectionAt(s, sec.side, xx, 'right', g);
+          tblRows.push({ lbl: fmtClean(xx), sf: v.sf, bm: v.bm, crit: isCrit });
+          if (v.sf > sfMax.v) sfMax = { v: v.sf, x: xx };
+          if (v.sf < sfMin.v) sfMin = { v: v.sf, x: xx };
+          if (v.bm > bmMax.v) bmMax = { v: v.bm, x: xx };
+          if (v.bm < bmMin.v) bmMin = { v: v.bm, x: xx };
+        }
+      });
+
+      document.getElementById('b4SecKPI').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">GP SF Maks (+)</div><div class="text-xl font-extrabold num text-blue-700 mt-1">${fmtID(Math.max(0, sfMax.v), 3)} kgf</div><div class="text-[11px] text-slate-500 num">saat x = ${fmtClean(sfMax.x)} cm</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">GP SF Min (–)</div><div class="text-xl font-extrabold num text-rose-700 mt-1">${fmtID(Math.min(0, sfMin.v), 3)} kgf</div><div class="text-[11px] text-slate-500 num">saat x = ${fmtClean(sfMin.x)} cm</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">GP BM Maks (+)</div><div class="text-xl font-extrabold num text-violet-700 mt-1">${fmtID(Math.max(0, bmMax.v), 3)} kgf·cm</div><div class="text-[11px] text-slate-500 num">saat x = ${fmtClean(bmMax.x)} cm</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-[11px] font-semibold text-slate-500 uppercase">GP BM Min (–)</div><div class="text-xl font-extrabold num text-amber-700 mt-1">${fmtID(Math.min(0, bmMin.v), 3)} kgf·cm</div><div class="text-[11px] text-slate-500 num">saat x = ${fmtClean(bmMin.x)} cm</div></div>
+      `;
+
+      b4DrawSchema(document.getElementById('b4_sec_schema'), g, null, s);
+      const baseCrit = [...new Set(critXs)].sort((a, b) => a - b);
+      const sfPts = [], bmPts = [];
+      baseCrit.forEach(xx => {
+        if (Math.abs(xx - s) < EPS) {
+          sfPts.push({ x: xx, v: b4CalcSectionAt(s, sec.side, xx, 'left', g).sf });
+          sfPts.push({ x: xx, v: b4CalcSectionAt(s, sec.side, xx, 'right', g).sf });
+        } else {
+          sfPts.push({ x: xx, v: b4CalcSectionAt(s, sec.side, xx, 'right', g).sf });
+        }
+        bmPts.push({ x: xx, v: b4CalcSectionAt(s, sec.side, xx, 'right', g).bm });
+      });
+
+      const guides = [{ x: g.L1 }, { x: g.xC, color: '#fbbf24' }, { x: s, color: '#fca5a5' }];
+      drawDiagram1D(document.getElementById('b4_sec_sf'), 150, 0, g.Ltot, sfPts, {
+        title: `GP Gaya Geser (SF) di s = ${fmtClean(s)} cm (kgf) — (+) di atas`,
+        color: '#2563eb', invertY: false, guides, labels: sfPts,
+        onHover: (e, xv) => {
+          const v = b4CalcSectionAt(s, sec.side, xv, 'right', g);
+          tt.show(e, `s=${fmtClean(s)} | W @ x=${fmtID(xv, 1)} cm`, `<div class="text-blue-300 font-bold">GP SF = ${fmtID(v.sf, 3)} kgf</div><div class="text-violet-300">GP BM = ${fmtID(v.bm, 3)} kgf·cm</div>`);
+        }
+      });
+      drawDiagram1D(document.getElementById('b4_sec_bm'), 155, 0, g.Ltot, bmPts, {
+        title: `GP Momen Lentur (BM) di s = ${fmtClean(s)} cm (kgf·cm) — (–) di atas, (+) di bawah`,
+        color: '#7c3aed', invertY: true, guides, labels: bmPts,
+        onHover: (e, xv) => {
+          const v = b4CalcSectionAt(s, sec.side, xv, 'right', g);
+          tt.show(e, `s=${fmtClean(s)} | W @ x=${fmtID(xv, 1)} cm`, `<div class="text-blue-300">GP SF = ${fmtID(v.sf, 3)} kgf</div><div class="text-violet-300 font-bold">GP BM = ${fmtID(v.bm, 3)} kgf·cm</div>`);
+        }
+      });
+
+      document.getElementById('b4SecTableWrap').innerHTML = `
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-bold text-slate-900">Tabel Garis Pengaruh SF &amp; BM di Potongan s = ${fmtClean(s)} cm</div>
+        <div class="overflow-x-auto"><table class="w-full text-xs text-right">
+          <thead><tr class="bg-slate-100/80 border-b border-slate-200 text-slate-700"><th class="py-2 px-4 text-left">Posisi Beban x (cm)</th><th class="py-2 px-3 text-center">Kategori</th><th class="py-2 px-4">GP SF (kgf)</th><th class="py-2 px-4">GP BM (kgf·cm)</th></tr></thead>
+          <tbody class="divide-y divide-slate-100 num">${tblRows.map(r => `
+            <tr class="${r.crit ? 'bg-blue-50/30' : ''}">
+              <td class="py-1.5 px-4 text-left font-bold text-slate-900">${r.lbl}</td>
+              <td class="py-1.5 px-3 text-center font-sans"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.crit ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}">${r.crit ? 'Kritis' : 'Data'}</span></td>
+              <td class="py-1.5 px-4 font-semibold ${r.sf < -EPS ? 'text-rose-700' : 'text-blue-800'}">${fmtID(r.sf, 3)}</td>
+              <td class="py-1.5 px-4 font-semibold ${r.bm < -EPS ? 'text-rose-700' : 'text-violet-800'}">${fmtID(r.bm, 3)}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>
+      `;
+    }
+
+    function b4Update() {
+      if (b4Sub === 'reaksi') b4UpdateReaksi();
+      else b4UpdateSections();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Bab 1 inputs + auto-sync M_eksp when P_eksp changes
+      document.getElementById('b1_Peksp').addEventListener('input', () => {
+        const P = numVal('b1_Peksp', 0), z = numVal('b1_z', 10);
+        document.getElementById('b1_Meksp').value = +(P * z).toFixed(3);
+        b1Update();
+      });
+      ['b1_akiri', 'b1_a1', 'b1_L', 'b1_z', 'b1_Q1', 'b1_Q2', 'b1_W1', 'b1_x1', 'b1_W2', 'b1_x2', 'b1_Meksp', 'b1_SFeksp'].forEach(id => {
+        document.getElementById(id).addEventListener('input', b1Update);
+      });
+      document.querySelectorAll('.b1-mbtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          b1Mode = btn.dataset.mode;
+          document.querySelectorAll('.b1-mbtn').forEach(b => b.className = 'b1-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer');
+          btn.className = 'b1-mbtn px-3 py-1 rounded-lg bg-blue-700 text-white cursor-pointer';
+          b1Update();
+        });
+      });
+
+      // Bab 2 inputs & sub-tabs
+      ['b2_L', 'b2_q', 'b2_tC', 'b2_tD', 'b2_tE', 'b2_tF', 'b2a_W', 'b2a_x', 'b2a_PAe', 'b2a_PBe', 'b2b_W1', 'b2b_x1', 'b2b_W2', 'b2b_x2', 'b2b_PAe', 'b2b_PBe', 'b2c_E', 'b2c_b', 'b2c_h', 'b2c_t', 'b2c_x'].forEach(id => {
+        document.getElementById(id).addEventListener('input', b2Update);
+      });
+      document.querySelectorAll('.b2-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          b2Sub = btn.dataset.sub;
+          document.querySelectorAll('.b2-sub-btn').forEach(b => b.className = 'b2-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer');
+          btn.className = 'b2-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-700 text-white shadow-sm cursor-pointer';
+          ['merata', 'percA', 'percB', 'percC'].forEach(p => document.getElementById('b2-pane-' + p).classList.toggle('hidden', p !== b2Sub));
+          requestAnimationFrame(b2Update);
+        });
+      });
+      document.querySelectorAll('.b2a-mbtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          b2AMode = btn.dataset.mode;
+          document.querySelectorAll('.b2a-mbtn').forEach(b => b.className = 'b2a-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer');
+          btn.className = 'b2a-mbtn px-3 py-1 rounded-lg bg-blue-700 text-white cursor-pointer';
+          b2UpdatePercAB(false);
+        });
+      });
+      document.querySelectorAll('.b2b-mbtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          b2BMode = btn.dataset.mode;
+          document.querySelectorAll('.b2b-mbtn').forEach(b => b.className = 'b2b-mbtn px-3 py-1 rounded-lg text-slate-700 cursor-pointer');
+          btn.className = 'b2b-mbtn px-3 py-1 rounded-lg bg-blue-700 text-white cursor-pointer';
+          b2UpdatePercAB(true);
+        });
+      });
+
+      // Bab 3 inputs & sub-tabs
+      ['b3_L1', 'b3_L2', 'b3_L3', 'b3a_W', 'b3a_x', 'b3a_PAe', 'b3a_PBe', 'b3a_PCe', 'b3a_PDe', 'b3b_W1', 'b3b_x1', 'b3b_W2', 'b3b_x2', 'b3b_PAe', 'b3b_PBe', 'b3b_PCe', 'b3b_PDe'].forEach(id => {
+        document.getElementById(id).addEventListener('input', b3Update);
+      });
+      document.querySelectorAll('.b3-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          b3Sub = btn.dataset.sub;
+          document.querySelectorAll('.b3-sub-btn').forEach(b => b.className = 'b3-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer');
+          btn.className = 'b3-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-700 text-white shadow-sm cursor-pointer';
+          ['percA', 'percB'].forEach(p => document.getElementById('b3-pane-' + p).classList.toggle('hidden', p !== b3Sub));
+          requestAnimationFrame(b3Update);
+        });
+      });
+
+      // Bab 4 inputs & sub-tabs
+      ['b4_W', 'b4_L1', 'b4_L2', 'b4_L3'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', b4Update);
+      });
+      const b4ShowEkspEl = document.getElementById('b4ShowEksp');
+      if (b4ShowEkspEl) b4ShowEkspEl.addEventListener('change', b4UpdateReaksi);
+      const b4SimSliderEl = document.getElementById('b4SimSlider');
+      if (b4SimSliderEl) b4SimSliderEl.addEventListener('input', b4UpdateReaksi);
+      document.querySelectorAll('.b4-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          b4Sub = btn.dataset.sub;
+          document.querySelectorAll('.b4-sub-btn').forEach(b => b.className = 'b4-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 cursor-pointer');
+          btn.className = 'b4-sub-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-700 text-white shadow-sm cursor-pointer';
+          ['reaksi', 'sfmbm'].forEach(p => document.getElementById('b4-pane-' + p).classList.toggle('hidden', p !== b4Sub));
+          requestAnimationFrame(b4Update);
+        });
+      });
+
+      // Initial render
+      initPortalBg();
+      b2RenderCRowsInput();
+      b4RenderInputRows();
+      navigate('portal');
+    });
+  </script>
+</body>
+</html>
